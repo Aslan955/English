@@ -1,11 +1,16 @@
-# Săn Lì Xì – Unit 5: Our customs and traditions
+# Bài giảng Tiếng Anh – trò chơi ôn tập (Global Success lớp 6–9)
 
-Game ôn tập tiếng Anh cho 2 đội thi đấu, dựa trên phiếu bài tập Unit 5.
+Trang chủ (`index.html`) là danh sách bài giảng theo khối lớp 6–9. Mỗi bài là một trò chơi thi đấu với luật chơi riêng.
 
-Mở `index.html` bằng trình duyệt (Chrome/Edge) và chiếu lên màn hình lớp học.
+## Bài đã có
 
-- Hai đội lần lượt chọn phong lì xì; mỗi phong bì là một câu hỏi 100–300 điểm có đếm giờ.
-- Trả lời sai hoặc hết giờ: đội kia được cướp một nửa số điểm.
-- Phong bì đặc biệt: Lì xì may mắn, Nhân đôi, Cướp lì xì, Đổi vận, Pháo xịt, Thêm lượt, Mừng tuổi đội bạn.
-- Gồm 40 câu trong phiếu, 10 câu từ vựng và 5 thử thách nói (giáo viên chấm).
-- Phím tắt: 1–4 hoặc A–D để chọn đáp án, Enter để tiếp tục.
+| Khối | Unit | Trò chơi | Đường dẫn |
+|---|---|---|---|
+| Lớp 8 | Unit 5: Our customs and traditions | Săn Lì Xì (2 đội) | `lessons/lop8-unit05/` |
+
+## Thêm bài mới
+
+1. Tạo thư mục `lessons/lop<khối>-unit<số>/` chứa `index.html` của trò chơi.
+2. Thêm một mục vào mảng `LESSONS` trong `index.html` (khối, unit, tên trò chơi, đường dẫn, luật chơi).
+
+Mỗi lần đẩy lên nhánh `main`, Vercel tự động deploy lại.
