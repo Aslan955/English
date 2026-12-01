@@ -1,16 +1,20 @@
-# Bài giảng Tiếng Anh – trò chơi ôn tập (Global Success lớp 6–9)
+# English Game Hub – kho trò chơi tiếng Anh theo khối lớp
 
-Trang chủ (`index.html`) là danh sách bài giảng theo khối lớp 6–9. Mỗi bài là một trò chơi thi đấu với luật chơi riêng.
+## Cấu trúc repo
 
-## Bài đã có
+| Thư mục | Nội dung |
+|---|---|
+| `web/` | **App mới (Phase 1)**: Next.js. Khối lớp → Bài học → Trò chơi, khu soạn bài `/soan`, 6 mẫu trò chơi. Deploy bằng một project Vercel riêng (Root Directory = `web`). |
+| `supabase/` | `schema.sql` (bảng gốc) và `002_phase1.sql` (khối lớp, từ vựng, mẫu trò chơi, trò chơi, kết quả trận). Chạy trong Supabase → SQL Editor. |
+| gốc repo | Trang HTML cũ (`index.html`, `play/`, `admin/`), vẫn chạy ở english-eight-xi.vercel.app cho tới khi app mới thay thế. |
 
-| Khối | Unit | Trò chơi | Đường dẫn |
-|---|---|---|---|
-| Lớp 8 | Unit 5: Our customs and traditions | Săn Lì Xì (2 đội) | `lessons/lop8-unit05/` |
+## Biến môi trường cho Vercel (project app mới)
 
-## Thêm bài mới
+- `NEXT_PUBLIC_SUPABASE_URL` = `https://pfmpbfqowpehbiufaghw.supabase.co`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` = Publishable key (Supabase → Project Settings → API Keys). Không dùng Secret key.
 
-1. Tạo thư mục `lessons/lop<khối>-unit<số>/` chứa `index.html` của trò chơi.
-2. Thêm một mục vào mảng `LESSONS` trong `index.html` (khối, unit, tên trò chơi, đường dẫn, luật chơi).
+## Thêm mẫu trò chơi mới
 
-Mỗi lần đẩy lên nhánh `main`, Vercel tự động deploy lại.
+1. Viết `web/game/templates/<key>.tsx` (xuất một `TemplateDef` có `Board`).
+2. Thêm vào `web/game/registry.ts`.
+3. Thêm một dòng vào bảng `game_templates`.
