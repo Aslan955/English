@@ -9,6 +9,18 @@ const V: [string, string, string, string, string][] = [
   ['table manners', 'n. phr.', '/ˈteɪbəl ˌmænərz/', 'phép lịch sự trên bàn ăn', 'Children should learn good table manners.'],
   ['good fortune', 'n. phr.', '/ˌɡʊd ˈfɔːrtʃən/', 'vận may', 'Peach blossoms symbolise good fortune.'],
   ['companion', 'n.', '/kəmˈpænjən/', 'bạn đồng hành', 'My grandfather is a wonderful companion.'],
+  ['ornament', 'n.', '/ˈɔːrnəmənt/', 'đồ trang trí', 'The villagers decorated the communal house with colourful ornaments.'],
+  ['ornamental tree', 'n. phr.', '/ˌɔːrnəˈmentl triː/', 'cây cảnh', 'Kumquat trees are popular ornamental trees at Tet.'],
+  ['ritual', 'n.', '/ˈrɪtʃuəl/', 'nghi thức, nghi lễ', 'Lighting incense is an important ritual.'],
+  ['family bond', 'n. phr.', '/ˈfæməli bɑːnd/', 'tình cảm gia đình', 'Spending time together strengthens family bonds.'],
+  ['chase away', 'phr. v.', '/tʃeɪs əˈweɪ/', 'xua đuổi', 'Some decorations are believed to chase away bad luck.'],
+  ['impression', 'n.', '/ɪmˈpreʃn/', 'ấn tượng', 'The opening ceremony left a lasting impression on everyone.'],
+  ['admire', 'v.', '/ədˈmaɪər/', 'ngắm nhìn, chiêm ngưỡng', 'Visitors like admiring the blooming flowers.'],
+  ['release', 'v.', '/rɪˈliːs/', 'thả, phóng sinh', 'People release fish into rivers as an act of kindness.'],
+  ['effortlessly', 'adv.', '/ˈefərtləsli/', 'một cách dễ dàng', 'The dancer performed the movements effortlessly.'],
+  ['blooming flower', 'n. phr.', '/ˈbluːmɪŋ ˈflaʊər/', 'hoa đang nở', 'Families display blooming flowers in their homes.'],
+  ['opening ceremony', 'n. phr.', '/ˈoʊpənɪŋ ˈserəmoʊni/', 'lễ khai mạc', 'The opening ceremony was very impressive.'],
+  ['preserve', 'v.', '/prɪˈzɜːrv/', 'bảo tồn, gìn giữ', 'Festivals help preserve cultural heritage.'],
 ];
 export const DEMO_VOCAB: Vocab[] = V.map(([word, pos, ipa, meaning_vi, example], i) => ({ id: -1 - i, lesson_id: 'demo', position: i, word, pos, ipa, meaning_vi, example, image_url: '', audio_url: '' }));
 

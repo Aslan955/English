@@ -14,7 +14,8 @@ export type QItem = {
 export type VItem = { type: 'v'; id: string; word: string; pos: string; ipa: string; meaning: string; example: string; image: string };
 export type Item = QItem | VItem;
 export type Team = TeamScore;
-export type Settings = { time: number; mode: 'q' | 'm' | 'f'; [k: string]: unknown };
+/** count: số câu muốn chơi (0 = tất cả) */
+export type Settings = { time: number; mode: 'q' | 'm' | 'f'; count: number; [k: string]: unknown };
 
 export type Api = {
   teams: Team[]; turn: number; settings: Settings;
@@ -31,7 +32,27 @@ export type TemplateDef = {
   Board: (p: BoardProps) => React.ReactElement;
   /** Mô tả và luật mặc định, dùng khi chưa kết nối Supabase */
   description?: string; rules?: string[];
+  /** Cho giáo viên chọn số câu; perItem: mỗi mục nội dung tạo được tối đa bao nhiêu câu */
+  counts?: boolean; perItem?: number;
 };
+
+export const COUNT_OPTIONS = [10, 15, 20, 25, 30];
+export const DEFAULT_COUNT = 15;
+/** Số câu có thể chơi với lượng nội dung hiện có */
+export const capacity = (def: Pick<TemplateDef, 'perItem'>, n: number) => n * (def.perItem || 1);
+
+/** Chọn n câu, chia đều các mức điểm (100/200/300…), xếp từ dễ đến khó */
+export function pickBalanced(list: QItem[], n: number): QItem[] {
+  const groups = new Map<number, QItem[]>();
+  list.forEach(q => groups.set(q.points, [...(groups.get(q.points) || []), q]));
+  const keys = [...groups.keys()].sort((a, b) => a - b);
+  const pools = keys.map(k => shuffleArr(groups.get(k)!));
+  if (!n || n >= list.length) return keys.flatMap((_, i) => pools[i]);
+  const take = keys.map(() => 0);
+  for (let left = n; left > 0;) { let moved = false; for (let i = 0; i < keys.length && left > 0; i++) if (take[i] < pools[i].length) { take[i]++; left--; moved = true; } if (!moved) break; }
+  return keys.flatMap((_, i) => pools[i].slice(0, take[i]));
+}
+function shuffleArr<T>(a: T[]): T[] { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
 
 // ---------- Âm thanh (WebAudio, không cần file) ----------
 let AC: AudioContext | null = null; let muted = false;
@@ -119,7 +140,8 @@ export function GameShell({ def, title, subtitle, rules, items, initial, backHre
   const [nTeams, setNTeams] = useState(Math.max(def.teamsMin, Math.min(def.teamsMax, (initial.teams as number) || 2)));
   const [names, setNames] = useState(TEAM_NAMES);
   const [cls, setCls] = useState('');
-  const [settings, setSettings] = useState<Settings>({ time: initial.time ?? def.defaultTime ?? 20, mode: initial.mode || 'm' });
+  const cap = capacity(def, items.length);
+  const [settings, setSettings] = useState<Settings>({ time: initial.time ?? def.defaultTime ?? 20, mode: initial.mode || 'm', count: Math.min(initial.count ?? DEFAULT_COUNT, cap) || cap });
   const [teams, setTeams] = useState<Team[]>([]);
   const [turn, setTurnS] = useState(0);
   const [hist, setHist] = useState<number[][]>([]);
@@ -218,6 +240,10 @@ export function GameShell({ def, title, subtitle, rules, items, initial, backHre
             {def.usesTimer && <label className="f">Thời gian mỗi câu
               <select className="in" value={settings.time} onChange={e => setSettings(s => ({ ...s, time: +e.target.value }))}>
                 {[10, 15, 20, 30, 45, 60].map(n => <option key={n} value={n}>{n} giây</option>)}<option value={0}>Không giới hạn</option>
+              </select></label>}
+            {def.counts && <label className="f">Số câu hỏi
+              <select className="in" value={settings.count >= cap ? 0 : settings.count} onChange={e => setSettings(s => ({ ...s, count: +e.target.value || cap }))}>
+                {COUNT_OPTIONS.filter(n => n < cap).map(n => <option key={n} value={n}>{n} câu</option>)}<option value={0}>Tất cả ({cap} câu)</option>
               </select></label>}
             {def.modes && <label className="f">Độ dài trận
               <select className="in" value={settings.mode} onChange={e => setSettings(s => ({ ...s, mode: e.target.value as Settings['mode'] }))}>

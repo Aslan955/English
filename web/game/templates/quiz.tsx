@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { shuffle } from '@/lib/util';
-import { Timer, type BoardProps, type QItem, type TemplateDef } from '../core';
+import { Timer, pickBalanced, type BoardProps, type QItem, type TemplateDef } from '../core';
 import { QBody, catLabel, fillOk } from './common';
 
 type St = { buzz: number | null; out: number[]; wrong: number[]; right: number | null; reveal: boolean; done: boolean; fb: { t: string; k: string } | null };
@@ -9,12 +8,8 @@ const fresh = (): St => ({ buzz: null, out: [], wrong: [], right: null, reveal: 
 
 function Board({ items, api }: BoardProps) {
   const { teams, settings } = api;
-  const [qs] = useState(() => {
-    const list = items.filter((x): x is QItem => x.type === 'q' && x.kind !== 'speak');
-    const byPts = new Map<number, QItem[]>();
-    list.forEach(q => byPts.set(q.points, [...(byPts.get(q.points) || []), q]));
-    return [...byPts.keys()].sort((a, b) => a - b).flatMap(p => shuffle(byPts.get(p)!));
-  });
+  // Lấy đúng số câu giáo viên chọn, chia đều các mức điểm, xếp từ dễ đến khó
+  const [qs] = useState(() => pickBalanced(items.filter((x): x is QItem => x.type === 'q' && x.kind === 'mcq'), settings.count));
   const [idx, setIdx] = useState(0);
   const [st, setSt] = useState<St>(fresh);
   const q = qs[idx];
@@ -71,7 +66,7 @@ function Board({ items, api }: BoardProps) {
 
 export const quiz: TemplateDef = {
   key: 'quiz', name: 'Quiz show', source: 'questions', kinds: ['mcq'], minItems: 10,
-  teamsMin: 2, teamsMax: 4, usesTimer: true, defaultTime: 20, Board,
+  teamsMin: 2, teamsMax: 4, usesTimer: true, defaultTime: 20, counts: true, Board,
   description: 'Câu trắc nghiệm A–D lần lượt, điểm tăng dần; đội giơ tay trước được trả lời.',
   rules: ['Mỗi câu có điểm tăng dần theo thứ tự.', 'Đội giơ tay trước được trả lời. Sai thì các đội còn lại được trả lời tiếp.', 'Đội nhiều điểm nhất khi hết câu hỏi thắng.'],
 };

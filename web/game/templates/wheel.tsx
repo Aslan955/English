@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { shuffle } from '@/lib/util';
-import { Timer, type BoardProps, type QItem, type TemplateDef } from '../core';
+import { Timer, pickBalanced, type BoardProps, type QItem, type TemplateDef } from '../core';
 import { QBody, catLabel, fillOk } from './common';
 
 type Seg = { label: string; pts?: number; k?: 'x2' | 'lose' | 'extra' | 'steal' };
@@ -33,7 +33,7 @@ type Ask = { q: QItem; pts: number; wrong: number[]; right: number | null; revea
 
 function Board({ items, api }: BoardProps) {
   const { teams, turn, settings } = api;
-  const [pool, setPool] = useState(() => shuffle(items.filter((x): x is QItem => x.type === 'q')));
+  const [pool, setPool] = useState(() => shuffle(pickBalanced(items.filter((x): x is QItem => x.type === 'q' && x.kind === 'mcq'), settings.count)));
   const [rot, setRot] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [seg, setSeg] = useState<Seg | null>(null);
@@ -109,7 +109,7 @@ function Board({ items, api }: BoardProps) {
 
 export const wheel: TemplateDef = {
   key: 'wheel', name: 'Vòng quay', source: 'questions', kinds: ['mcq'], minItems: 8,
-  teamsMin: 2, teamsMax: 4, usesTimer: true, defaultTime: 20, Board,
+  teamsMin: 2, teamsMax: 4, usesTimer: true, defaultTime: 20, counts: true, Board,
   description: 'Quay vòng để ra ô điểm hoặc ô đặc biệt, rồi trả lời một câu trắc nghiệm A–D ngẫu nhiên.',
   rules: ['Đội đến lượt bấm Quay. Ô điểm: trả lời đúng thì nhận số điểm đó.', 'Ô đặc biệt: Nhân đôi, Mất lượt, Thêm lượt, Cướp 100 điểm.', 'Hết câu hỏi hoặc bấm Kết thúc: đội nhiều điểm nhất thắng.'],
 };

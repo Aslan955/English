@@ -7,9 +7,10 @@ import { useLoad } from '@/lib/useLoad';
 import { contentCount } from '@/lib/data';
 import { KIND_LABEL, type Game, type Grade, type Lesson, type QKind, type Question, type Template, type Vocab } from '@/lib/types';
 import { TEMPLATES } from '@/game/registry';
+import { COUNT_OPTIONS, DEFAULT_COUNT } from '@/game/core';
 import { Loading, Msg } from '@/components/ui';
 
-type F = { template_key: string; title: string; rules: string; players: string; duration: string; time: number; mode: 'q' | 'm' | 'f'; kinds: string[]; is_favorite: boolean; published: boolean };
+type F = { template_key: string; title: string; rules: string; players: string; duration: string; time: number; mode: 'q' | 'm' | 'f'; count: number; kinds: string[]; is_favorite: boolean; published: boolean };
 
 export default function GameBuilder() {
   const { id, gid } = useParams<{ id: string; gid: string }>();
@@ -35,7 +36,7 @@ export default function GameBuilder() {
   useEffect(() => {
     if (!data || f) return;
     const g = data.game;
-    if (g) setF({ template_key: g.template_key, title: g.title, rules: (g.rules || []).join('\n'), players: g.players, duration: g.duration, time: g.settings?.time ?? 20, mode: g.settings?.mode || 'm', kinds: g.item_filter?.kinds || [], is_favorite: g.is_favorite, published: g.published });
+    if (g) setF({ template_key: g.template_key, title: g.title, rules: (g.rules || []).join('\n'), players: g.players, duration: g.duration, time: g.settings?.time ?? 20, mode: g.settings?.mode || 'm', count: g.settings?.count ?? DEFAULT_COUNT, kinds: g.item_filter?.kinds || [], is_favorite: g.is_favorite, published: g.published });
     else { const t = data.templates[0]; if (t) setF(fromTemplate(t)); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
@@ -55,7 +56,7 @@ export default function GameBuilder() {
 
   function fromTemplate(t: Template): F {
     const teams = t.teams_max === 0 ? 'Cả lớp' : t.teams_min === t.teams_max ? `${t.teams_max} đội` : `${t.teams_min}–${t.teams_max} đội`;
-    return { template_key: t.key, title: t.name, rules: t.default_rules.join('\n'), players: teams, duration: t.key === 'flashcard' ? '5–10 phút' : '15–30 phút', time: 20, mode: 'm', kinds: [], is_favorite: false, published: true };
+    return { template_key: t.key, title: t.name, rules: t.default_rules.join('\n'), players: teams, duration: t.key === 'flashcard' ? '5–10 phút' : '15–30 phút', time: 20, mode: 'm', count: DEFAULT_COUNT, kinds: [], is_favorite: false, published: true };
   }
   const pickTemplate = (t: Template) => setF(cur => {
     const base = fromTemplate(t);
@@ -63,7 +64,7 @@ export default function GameBuilder() {
   });
   const row = () => ({
     lesson_id: lesson.id, template_key: f.template_key, title: f.title.trim() || tpl.name, rules: f.rules.split('\n').map(s => s.trim()).filter(Boolean),
-    settings: { time: f.time, mode: f.mode }, item_filter: f.kinds.length ? { kinds: kindsUsed } : {}, players: f.players.trim(), duration: f.duration.trim(),
+    settings: { time: f.time, mode: f.mode, count: f.count }, item_filter: f.kinds.length ? { kinds: kindsUsed } : {}, players: f.players.trim(), duration: f.duration.trim(),
     is_favorite: f.is_favorite, published: f.published, updated_at: new Date().toISOString(),
   });
   const save = async (play = false) => {
@@ -124,6 +125,7 @@ export default function GameBuilder() {
             <label className="f">Người chơi<input className="in" value={f.players} onChange={e => setF({ ...f, players: e.target.value })} /></label>
             <label className="f">Thời lượng<input className="in" value={f.duration} onChange={e => setF({ ...f, duration: e.target.value })} /></label>
             {def?.usesTimer && <label className="f">Giây mỗi câu (mặc định)<select className="in" value={f.time} onChange={e => setF({ ...f, time: +e.target.value })}>{[10, 15, 20, 30, 45, 60].map(n => <option key={n} value={n}>{n} giây</option>)}<option value={0}>Không giới hạn</option></select></label>}
+            {def?.counts && <label className="f">Số câu hỏi (mặc định)<select className="in" value={f.count} onChange={e => setF({ ...f, count: +e.target.value })}>{COUNT_OPTIONS.map(n => <option key={n} value={n}>{n} câu</option>)}<option value={0}>Tất cả</option></select></label>}
             {def?.modes && <label className="f">Độ dài trận (mặc định)<select className="in" value={f.mode} onChange={e => setF({ ...f, mode: e.target.value as F['mode'] })}><option value="q">Nhanh</option><option value="m">Vừa</option><option value="f">Đầy đủ</option></select></label>}
             <label className="f full">Luật chơi (mỗi dòng một ý)<textarea className="in" rows={5} value={f.rules} onChange={e => { setRulesTouched(true); setF({ ...f, rules: e.target.value }); }} /></label>
             <label className="row" style={{ fontWeight: 600 }}><input type="checkbox" checked={f.published} onChange={e => setF({ ...f, published: e.target.checked })} />Hiện cho học sinh</label>

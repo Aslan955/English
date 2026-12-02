@@ -51,70 +51,83 @@ export function vocabQ(v: VItem, all: VItem[], mode: VMode): QItem | null {
 
 type St = { wrong: number[]; right: number | null; done: boolean };
 const fresh = (): St => ({ wrong: [], right: null, done: false });
+type VQ = { v: VItem; q: QItem; mode: VMode };
 
-/** Cả lớp: thẻ từ + chọn nghĩa đúng (Flashcard) */
-export function ClassBoard({ items, api }: { items: VItem[]; api: Api }) {
-  const [order, setOrder] = useState(() => shuffle(items));
+/** Tạo danh sách câu: đi hết các từ với kiểu thứ nhất, thiếu thì thêm kiểu thứ hai…; n = 0 là lấy tất cả */
+export function buildVocab(items: VItem[], modes: VMode[], n: number): VQ[] {
+  const out: VQ[] = [];
+  for (const mode of modes) {
+    for (const v of shuffle(items)) { const q = vocabQ(v, items, mode); if (q) out.push({ v, q, mode }); }
+    if (n && out.length >= n) break;
+  }
+  return n ? out.slice(0, n) : out;
+}
+
+/** Cả lớp: thẻ từ + chọn đáp án đúng (Flashcard) */
+export function ClassBoard({ items, api, modes }: { items: VItem[]; api: Api; modes: VMode[] }) {
+  const n = api.settings.count;
+  const [list, setList] = useState(() => buildVocab(items, modes, n));
   const [i, setI] = useState(0);
   const [st, setSt] = useState<St>(fresh);
   const [ok, setOk] = useState(0);
   const [fin, setFin] = useState(false);
-  const v = order[i];
-  const [q, setQ] = useState<QItem | null>(() => (v ? vocabQ(v, items, 'meaning') : null));
+  const cur = list[i];
 
   const pick = (k: number) => {
-    if (!q || st.done) return;
+    if (!cur || st.done) return;
     api.mark();
-    if (k === q.answer) { api.sound.ok(); api.confetti(40); setOk(n => n + 1); setSt({ wrong: [], right: k, done: true }); }
+    if (k === cur.q.answer) { api.sound.ok(); api.confetti(40); setOk(x => x + 1); setSt({ wrong: [], right: k, done: true }); }
     else { api.sound.no(); setSt({ wrong: [k], right: null, done: true }); }
   };
-  const next = () => {
-    if (i + 1 >= order.length) { setFin(true); return; }
-    const n = i + 1; setI(n); setSt(fresh()); setQ(vocabQ(order[n], items, 'meaning'));
-  };
-  const again = () => { const o = shuffle(items); setOrder(o); setI(0); setOk(0); setFin(false); setSt(fresh()); setQ(o[0] ? vocabQ(o[0], items, 'meaning') : null); };
+  const next = () => { if (i + 1 >= list.length) { setFin(true); return; } setI(x => x + 1); setSt(fresh()); };
+  const again = () => { setList(buildVocab(items, modes, n)); setI(0); setOk(0); setFin(false); setSt(fresh()); };
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && st.done && !fin) { e.preventDefault(); next(); }
-      else if (e.key.toLowerCase() === 's' && v && !(e.target as HTMLElement)?.closest('input,textarea')) speak(v.word);
+      else if (e.key.toLowerCase() === 's' && cur && (cur.mode === 'meaning' || st.done)) speak(cur.v.word);
     };
     addEventListener('keydown', h); return () => removeEventListener('keydown', h);
   });
 
-  if (!v || !q) return <p className="g-left">Bài này cần ít nhất 2 từ vựng có nghĩa tiếng Việt.</p>;
+  if (!cur) return <p className="g-left">Bài này cần ít nhất 2 từ vựng có nghĩa tiếng Việt.</p>;
   if (fin) return (
     <div className="g-card vc-fin">
-      <h2>Cả lớp chọn đúng {ok} / {order.length} từ</h2>
+      <h2>Cả lớp chọn đúng {ok} / {list.length} câu</h2>
       <div className="row" style={{ justifyContent: 'center' }}>
         <button className="btn g-big" autoFocus onClick={again}>Chơi lại (xáo thứ tự)</button>
         <button className="g-tb" onClick={api.end}>Kết thúc</button>
       </div>
     </div>);
+  const { v, q, mode } = cur;
+  const showWord = mode === 'meaning' || st.done;
   return (
     <div className="g-card">
       <div className="g-mh">
-        <span className="g-chip dim">Từ {i + 1} / {order.length}</span>
+        <span className="g-chip dim">Câu {i + 1} / {list.length}</span>
+        <span className="g-chip">{mode === 'meaning' ? 'Từ → nghĩa' : 'Nghĩa → từ'}</span>
         <span className="g-chip alt">Đúng {ok}</span>
       </div>
       <div className="vc-word">
         {v.image && <img className="fc-img" src={v.image} alt="" />}
-        <div className="fc-word">{v.word}</div>
-        {(v.ipa || v.pos) && <div className="fc-ipa">{v.pos && <i>{v.pos} </i>}{v.ipa}</div>}
-        <button className="g-tb" onClick={() => speak(v.word)}>Nghe phát âm</button>
+        {showWord ? <>
+          <div className="fc-word">{v.word}</div>
+          {(v.ipa || v.pos) && <div className="fc-ipa">{v.pos && <i>{v.pos} </i>}{v.ipa}</div>}
+          <button className="g-tb" onClick={() => speak(v.word)}>Nghe phát âm</button>
+        </> : <div className="fc-mean">{v.meaning}</div>}
       </div>
       <QBody q={q} wrong={st.wrong} right={st.right} reveal={st.done} locked={st.done} onPick={pick} onFill={() => {}} />
       {st.done && <p className={'g-fb ' + (st.right != null ? 'good' : 'bad')}>{st.right != null ? 'Chính xác!' : `Chưa đúng. Đáp án: ${q.options![q.answer!]}`}</p>}
       {st.done && q.explanation && <p className="g-ex">{q.explanation}</p>}
-      <div className="g-acts">{st.done && <button className="btn g-big" autoFocus onClick={next}>{i + 1 >= order.length ? 'Xem kết quả' : 'Từ tiếp theo'}</button>}</div>
-      <p className="g-left">Bấm A–D hoặc phím 1–4 để chọn · S để nghe · Enter để sang từ mới</p>
+      <div className="g-acts">{st.done && <button className="btn g-big" autoFocus onClick={next}>{i + 1 >= list.length ? 'Xem kết quả' : 'Câu tiếp theo'}</button>}</div>
+      <p className="g-left">Bấm A–D hoặc phím 1–4 để chọn · S để nghe · Enter để sang câu mới</p>
     </div>
   );
 }
 
 /** Các đội lần lượt trả lời câu trắc nghiệm từ vựng (Ghép cặp: chọn từ theo nghĩa · Đoán từ: chọn cách viết đúng) */
-export function TeamBoard({ items, api, mode }: { items: VItem[]; api: Api; mode: VMode }) {
+export function TeamBoard({ items, api, modes }: { items: VItem[]; api: Api; modes: VMode[] }) {
   const { teams, turn } = api;
-  const [qs] = useState(() => shuffle(items).map(v => vocabQ(v, items, mode)).filter((q): q is QItem => !!q));
+  const [qs] = useState(() => buildVocab(items, modes, api.settings.count).map(x => x.q));
   const [i, setI] = useState(0);
   const [st, setSt] = useState<St>(fresh);
   const [team, setTeam] = useState(turn);

@@ -17,7 +17,7 @@ export type Template = {
   key: string; name: string; description: string; default_rules: string[]; content_source: 'questions' | 'vocab';
   content_kinds: string[]; min_items: number; teams_min: number; teams_max: number; sort_order: number;
 };
-export type GameSettings = { time?: number; mode?: 'q' | 'm' | 'f'; teams?: number };
+export type GameSettings = { time?: number; mode?: 'q' | 'm' | 'f'; teams?: number; count?: number };
 export type ItemFilter = { kinds?: string[] };
 export type Game = {
   id: string; lesson_id: string; template_key: string; title: string; rules: string[]; settings: GameSettings;
