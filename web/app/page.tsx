@@ -53,7 +53,8 @@ export default function Home() {
     <main>
       <section className="hero">
         <div className="wrap">
-          <h1>Kho trò chơi tiếng Anh</h1>
+          <p className="eyebrow">English Arcade</p>
+          <h1>Kho trò chơi <em>tiếng Anh</em></h1>
           <p>Chọn khối lớp → bài học → trò chơi, chiếu lên màn hình và chơi theo đội. Mọi câu hỏi đều là trắc nghiệm A–D.</p>
           <div className="search">
             <Icon name="sparkle" />

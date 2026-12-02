@@ -76,3 +76,4 @@
 .k-rk b{font-family:"Baloo 2";flex:1}
 .k-empty{font-weight:800;text-align:center;padding:20px}
 @media (prefers-reduced-motion:reduce){.ck *{animation:none!important;transition:none!important}}
+.ck h1, .ck h2, .ck h3 { font-style: normal; }

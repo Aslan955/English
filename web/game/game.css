@@ -1,22 +1,25 @@
 /* Màn hình chơi: chữ to cho máy chiếu, màu đội --t0..--t3 */
 .game {
   --t0: light-dark(#0b7a62, #3fd0ac); --t1: light-dark(#d14a06, #ff8f4d); --t2: light-dark(#2457c5, #7ea6ff); --t3: light-dark(#8a2bb5, #d39bff);
-  --gbg: light-dark(#fff4d6, #1d0a0c); --gpanel: light-dark(#ffffff, #2e1114); --gline: light-dark(#ecd08a, #5a2027);
+  --gbg: light-dark(#fff4d6, #12172d); --gpanel: light-dark(#ffffff, #1b2342); --gline: light-dark(#ecd08a, #303e77);
   min-height: 100vh; background: var(--gbg); color: var(--ink); padding: 0 max(3vw, 14px) 40px;
-  background-image: radial-gradient(circle at 0 0, light-dark(#fffbe8, #3a0e13) 0, transparent 40%), radial-gradient(circle at 100% 100%, light-dark(#ffe2a6, #2a0a0e) 0, transparent 45%);
+  background-image: radial-gradient(circle at 0 0, light-dark(#fffbe8, #1e274a) 0, transparent 40%), radial-gradient(circle at 100% 100%, light-dark(#ffe2a6, #171e39) 0, transparent 45%);
 }
-.game.lixi { --gbg: light-dark(#ffcd3c, #22070a); --gline: light-dark(#e9a91a, #6a2128); --gpanel: light-dark(#fff6d8, #3a0d12); }
+.game.lixi { --gbg: light-dark(#ffcd3c, #13182f); --gline: light-dark(#e9a91a, #364686); --gpanel: light-dark(#fff6d8, #1e2649); }
 #cf { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
 .g-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 14px 0 10px; }
 .g-title h1 { font-size: clamp(28px, 3.6vw, 42px); margin: 0; color: var(--red); }
 .game.lixi .g-title h1 { color: light-dark(var(--red), var(--gold)); }
 .g-title p { margin: 2px 0 0; color: var(--soft); font-weight: 600; }
-.g-back { font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; }
+.g-back { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; color: var(--red); text-decoration: none; background: var(--gpanel, #fff); border: 2px solid var(--gline); padding: 5px 14px; border-radius: 99px; cursor: pointer; box-shadow: 0 3px 0 var(--gline); position: relative; top: 0; transition: top .08s, box-shadow .08s; }
+.g-back:hover { top: -2px; box-shadow: 0 5px 0 var(--gline); }
 .g-tools { display: flex; gap: 8px; flex-wrap: wrap; }
-.g-tb { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--gline); background: var(--gpanel); font-weight: 700; font-size: 15px; cursor: pointer; }
+.g-tb { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid var(--gline); background: var(--gpanel); font-weight: 800; font-size: 15px; cursor: pointer; position: relative; top: 0; box-shadow: 0 3px 0 var(--gline); transition: top .08s, box-shadow .08s; }
+.g-tb:hover:not(:disabled) { top: -2px; box-shadow: 0 5px 0 var(--gline); }
+.g-tb:active:not(:disabled) { top: 2px; box-shadow: 0 1px 0 var(--gline); }
 .g-tb:disabled { opacity: .5; cursor: default; }
 .g-tb[aria-pressed=true] { opacity: .65; }
-.g-big { min-height: 54px; font-size: 22px; padding: 0 26px; font-family: 'Baloo 2', sans-serif; }
+.g-big { min-height: 58px; font-size: 23px; padding: 0 30px; border-radius: 16px; font-family: 'Baloo 2', sans-serif; }
 
 .g-setup { max-width: 900px; margin: 10px auto 0; background: var(--gpanel); border: 4px solid var(--gold); border-radius: 24px; padding: clamp(18px, 3vw, 30px); display: grid; gap: 18px; }
 .g-setup h2 { margin: 0; }
@@ -63,6 +66,9 @@
 .g-opt { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 64px; padding: 10px 14px; border-radius: 14px; border: 3px solid var(--gline); background: var(--bg); font-size: clamp(18px, 2vw, 25px); font-weight: 700; cursor: pointer; }
 .g-opt b { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font: 800 20px 'Baloo 2', sans-serif; }
 .g-opt:disabled { cursor: default; }
+.g-opt { position: relative; top: 0; box-shadow: 0 4px 0 var(--gline); transition: top .08s, box-shadow .08s, border-color .15s; }
+.g-opt:hover:not(:disabled) { top: -2px; border-color: var(--gold); box-shadow: 0 6px 0 var(--gold); }
+.g-opt:active:not(:disabled) { top: 3px; box-shadow: 0 1px 0 var(--gline); }
 .g-opt.no { background: var(--bad); border-color: var(--bad); color: #fff; opacity: .85; }
 .g-opt.ok, .g-opt.ans { background: var(--good); border-color: var(--good); color: #fff; }
 .g-opt.ok b, .g-opt.ans b, .g-opt.no b { background: #fff; color: #222; }
@@ -104,7 +110,7 @@ button.env.open:disabled { cursor: default; }
 .fc-in { position: relative; width: 100%; height: 100%; transition: transform .5s; transform-style: preserve-3d; }
 .fc.flip .fc-in { transform: rotateY(180deg); }
 .fc-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 26px; border: 5px solid var(--gold); background: var(--gpanel); display: grid; place-content: center; text-align: center; padding: 24px; gap: 10px; }
-.fc-face.back { transform: rotateY(180deg); background: light-dark(#fff8e6, #3a1418); }
+.fc-face.back { transform: rotateY(180deg); background: light-dark(#fff8e6, #202a50); }
 .fc-word { font: 800 clamp(44px, 7vw, 92px)/1 'Baloo 2', sans-serif; color: var(--red); }
 .fc-ipa { font-size: clamp(20px, 2.4vw, 30px); color: var(--soft); }
 .fc-mean { font: 800 clamp(32px, 4.6vw, 60px)/1.15 'Baloo 2', sans-serif; }
@@ -145,3 +151,48 @@ button.env.open:disabled { cursor: default; }
 /* Trò chơi từ vựng dạng trắc nghiệm */
 .vc-word { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 6px 0 14px; }
 .vc-fin { display: grid; gap: 16px; text-align: center; justify-items: center; }
+
+/* ====== Giao diện "vũ trụ" cho màn chơi (theo mẫu Opposite Rally, 2026-12-02) — đặt cuối file để thắng các luật ở trên ====== */
+.game, .game.lixi { --t0: #92dcff; --t1: #ffb3c7; --t2: #b8fb79; --t3: #ffd36b; --gbg: #0b1129; --gpanel: #1b2345; --gline: #38425e;
+  background: radial-gradient(at 15% 60%, rgba(29, 40, 89, .27), transparent 45%), radial-gradient(at 90% 30%, rgba(56, 34, 77, .33), transparent 50%), #0b1129; }
+.g-title h1, .game.lixi .g-title h1 { color: #fff; font-style: italic; letter-spacing: -.05em; }
+.g-back { color: #eef0ff; background: #19203c; border: 1px solid #48516d; box-shadow: none; }
+.g-back:hover { border-color: var(--accent); color: var(--accent); box-shadow: none; }
+.g-tb { background: #19203c; border: 1px solid #48516d; color: #eef0ff; box-shadow: 0 3px 0 #0e1430; }
+.g-tb:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 5px 0 #0e1430; }
+.g-setup, .g-end, .g-card, .fc-face { background: #1b2345; border: 1px solid #465479; border-radius: 22px; box-shadow: 0 24px 60px -30px rgba(0, 0, 0, .9); }
+.fc-face.back { background: #222b52; }
+.g-seg label { border: 1px solid #48516d; background: #19203c; }
+.g-seg label:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.g-team { background: #1c2442; border: 1px solid #38425e; border-radius: 16px; }
+.g-team.on { border-color: var(--tc); box-shadow: inset 4px 0 var(--tc); transform: none; }
+.g-turn { color: #0b1129; }
+.g-team .adj button { background: #19203c; border: 1px solid #48516d; color: #eef0ff; }
+.g-ov { background: rgba(8, 11, 28, .8); }
+.g-chip { background: var(--accent); color: var(--on-accent); font-family: system-ui, sans-serif; }
+.g-chip.alt { background: var(--gold); color: #2a1d00; }
+.g-chip.dim { border: 1px solid #48516d; }
+.g-who { color: #0b1129; font-family: system-ui, sans-serif; }
+.g-psg { background: #151c39; border-left: 6px solid var(--accent); }
+.g-psg mark { background: var(--accent); color: var(--on-accent); }
+.g-opt { background: #2c3659; color: #fff; border: 1px solid #4a5679; border-radius: 12px; box-shadow: 0 3px 0 #0e1430; }
+.g-opt b { width: 34px; height: 34px; border-radius: 8px; background: #19213e; color: #ced9ec; font: 800 16px system-ui, sans-serif; }
+.g-opt:hover:not(:disabled) { border-color: var(--accent); background: #374265; box-shadow: 0 5px 0 #0e1430; }
+.g-opt:active:not(:disabled) { box-shadow: 0 1px 0 #0e1430; }
+.g-opt.ok, .g-opt.ans { background: #294735; border-color: #a9e57d; color: #fff; }
+.g-opt.no { background: #593448; border-color: #ef98ad; color: #fff; opacity: 1; }
+.g-opt.ok b, .g-opt.ans b { background: #a9e57d; color: #12240f; }
+.g-opt.no b { background: #ef98ad; color: #2b0f1a; }
+.g-ex { background: #151c39; border: 1px dashed #48516d; }
+.g-input { background: #19203c; border: 1px solid #48516d; color: #fff; }
+.timer .bar { background: #151c39; }
+.g-fb.good { color: #a9e57d; } .g-fb.bad { color: #ef98ad; }
+.mt-card { background: #2c3659; color: #fff; border: 1px solid #4a5679; box-shadow: 0 4px 0 #0e1430; }
+.mt-card.up { background: #1b2345; border: 1px solid var(--accent); }
+.hm-keys button { background: #2c3659; border: 1px solid #4a5679; color: #fff; }
+.hm-keys button.hit { background: #294735; border-color: #a9e57d; }
+.hm-keys button.miss { background: #593448; border-color: #ef98ad; }
+.env.open { background: #1b2345; border-color: #48516d; color: #bcc5df; }
+.fc-word { color: var(--accent); font-family: system-ui, sans-serif; letter-spacing: -.04em; }
+.fc-mean { font-family: system-ui, sans-serif; }
+.wh-pin { border-top-color: var(--accent); }
