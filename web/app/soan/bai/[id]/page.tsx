@@ -285,8 +285,8 @@ function GamesTab({ lesson, games, templates, say, reload }: { lesson: Lesson; g
               <div><h3>{g.title}</h3><span className="small muted">{templates.find(t => t.key === g.template_key)?.name || g.template_key}{!g.published && ' · đang ẩn'}</span></div>
               {g.is_favorite && <span className="star">★</span>}</div>
             <div className="row"><span className="chip">{g.players}</span><span className="chip">{g.duration}</span>{g.practice && <span className="chip ok">Đang mở tự luyện</span>}</div>
-            <div className="row"><Link className="btn small" href={`/soan/bai/${lesson.id}/tro-choi/${g.id}`}><Icon name="edit" size={16} />Sửa</Link><Link className="btn ghost small" href={`/play/${g.id}`}>Chơi thử</Link>
-              <button className="btn ghost small" onClick={() => setShare(g)}><Icon name="share" size={16} />Chia sẻ</button><button className="btn danger small" onClick={() => del(g)}>Xóa</button></div>
+            <div className="row">{g.template_key !== 'html' && <Link className="btn small" href={`/soan/bai/${lesson.id}/tro-choi/${g.id}`}><Icon name="edit" size={16} />Sửa</Link>}<Link className="btn ghost small" href={`/play/${g.id}`}>Chơi thử</Link>
+              {g.template_key !== 'html' && <button className="btn ghost small" onClick={() => setShare(g)}><Icon name="share" size={16} />Chia sẻ</button>}<button className="btn danger small" onClick={() => del(g)}>Xóa</button></div>
           </div>))}</div>}
       <ShareDialog game={share} open={!!share} onClose={() => setShare(null)} onChanged={reload} />
     </div>

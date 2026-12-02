@@ -124,6 +124,7 @@ input[type=color] { width: 56px; height: 44px; border: 1px solid var(--line); bo
 .gbadge.t-lixi { background: linear-gradient(150deg, #ef3b36, #a3111b); }
 .gbadge.t-flashcard { background: linear-gradient(150deg, #2f7cf2, #1d4fb0); }
 .gbadge.t-quiz { background: linear-gradient(150deg, #8b5cf6, #5b2fc4); }
+.gbadge.t-html { background: linear-gradient(150deg, #f59e0b, #c2410c); }
 .gbadge.t-matching { background: linear-gradient(150deg, #16a37a, #0b6e52); }
 .gbadge.t-hangman { background: linear-gradient(150deg, #f59e0b, #c26a05); }
 .gbadge.t-wheel { background: linear-gradient(150deg, #ec4899, #b0246b); }
@@ -416,3 +417,10 @@ table.ws-table { width: 100%; border-collapse: collapse; font-size: 15px; backgr
   .ws-opts span { margin-left: 0; }
   .ws-nav { position: static; margin: -14px 0 -10px; background: none; }
 }
+
+/* Trò chơi HTML nhúng nguyên bản */
+.html-game { position: fixed; inset: 0; background: #111; z-index: 50; }
+.html-game iframe { width: 100%; height: 100%; border: 0; display: block; }
+.html-game .hg-bar { position: fixed; bottom: 10px; left: 10px; display: flex; gap: 8px; z-index: 51; opacity: .55; transition: opacity .2s; }
+.html-game .hg-bar:hover, .html-game .hg-bar:focus-within { opacity: 1; }
+.html-game .hg-bar a, .html-game .hg-bar button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 0; background: rgba(0,0,0,.72); color: #fff; font: 700 14px/1 'Nunito', system-ui, sans-serif; text-decoration: none; cursor: pointer; }

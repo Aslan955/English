@@ -98,7 +98,7 @@ export default function LessonPage() {
                   <Link className="btn" href={`/play/${g.id}`}><Icon name="play" size={16} />Chơi</Link>
                   <button className="btn ghost" onClick={() => setRules(g)}>Luật chơi</button>
                   {g.practice && !session && <Link className="btn ghost" href={`/luyen/${g.id}`}><Icon name="phone" size={16} />Tự luyện</Link>}
-                  {session && <button className="icon-btn" style={{ minHeight: 44, minWidth: 44 }} onClick={() => setShare(g)} aria-label={`Chia sẻ ${g.title}`} title="Chia sẻ để tự luyện"><Icon name="share" size={18} /></button>}
+                  {session && g.template_key !== 'html' && <button className="icon-btn" style={{ minHeight: 44, minWidth: 44 }} onClick={() => setShare(g)} aria-label={`Chia sẻ ${g.title}`} title="Chia sẻ để tự luyện"><Icon name="share" size={18} /></button>}
                 </div>
               </div>))}
           </div>}

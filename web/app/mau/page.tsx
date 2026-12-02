@@ -12,7 +12,7 @@ const KIND: Record<string, string> = { mcq: 'trắc nghiệm', tf: 'đúng/sai',
 export default function TemplatesPage() {
   const { data, error } = useLoad(async () => {
     if (!configured) return Object.values(TEMPLATES).map((d, i) => ({ key: d.key, name: d.name, description: d.description || '', default_rules: d.rules || [], content_source: d.source, content_kinds: d.kinds || [], min_items: d.minItems, teams_min: d.teamsMin, teams_max: d.teamsMax, sort_order: i }) as Template);
-    return must(sb.from('game_templates').select('*').order('sort_order')) as Promise<Template[]>;
+    return (await must(sb.from('game_templates').select('*').order('sort_order')) as Template[]).filter(t => t.key !== 'html');
   }, []);
   if (error) return <main className="wrap page"><Msg text={error} kind="err" /></main>;
   if (!data) return <main className="wrap page"><Loading /></main>;
