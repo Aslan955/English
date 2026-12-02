@@ -51,6 +51,7 @@ export default function LessonEditor() {
         <div className="actions">
           <Link className="btn ghost small" href={`/in/phieu/${lesson.id}`}><Icon name="print" size={16} />In phiếu</Link>
           <Link className="btn ghost small" href={`/in/the/${lesson.id}`}><Icon name="flashcard" size={16} />In thẻ từ</Link>
+          <Link className="btn ghost small" href={`/soan/nhap-word?bai=${lesson.id}`}><Icon name="plan" size={16} />Nhập thêm từ Word</Link>
           <Link className="btn ghost small" href={`/b/${lesson.id}`}>Xem trang bài</Link>
         </div></div>
       <div className="tabs" role="tablist" style={{ marginTop: 12 }}>
@@ -245,7 +246,7 @@ function QuestionTab({ lesson, gradeName, vocab, qs, say, reload }: { lesson: Le
             <td className="n">{q.worksheet_no ? `Câu ${q.worksheet_no}` : q.position}</td><td>{CAT[q.category] || q.category}</td><td className="n">{q.points}</td>
             <td><div className="trunc" title={q.prompt || q.passage || ''}>{q.prompt || `Đoạn văn ${q.passage_label || ''}: ${q.passage || ''}`}</div></td>
             <td>{q.kind !== 'mcq' ? <span className="chip">{KIND_LABEL[q.kind]} – cần đổi sang A–D</span> : q.answer != null ? `${LETTERS[q.answer]}. ${q.options?.[q.answer] || ''}` : ''}</td>
-            <td className="row" style={{ flexWrap: 'nowrap' }}>{q.status === 'draft' && <><span className="chip warn">Nháp AI</span><button className="btn good small" onClick={() => approve([q.id])}>Duyệt</button></>}<button className="btn ghost small" onClick={() => open(q)}>Sửa</button><button className="btn danger small" onClick={() => del(q)}>Xóa</button></td>
+            <td className="row" style={{ flexWrap: 'nowrap' }}>{q.status === 'draft' && <><span className="chip warn">{q.source === 'ai' ? 'Nháp AI' : 'Nháp'}</span><button className="btn good small" onClick={() => approve([q.id])}>Duyệt</button></>}<button className="btn ghost small" onClick={() => open(q)}>Sửa</button><button className="btn danger small" onClick={() => del(q)}>Xóa</button></td>
           </tr>)}</tbody></table></div>}
     </div>
   );

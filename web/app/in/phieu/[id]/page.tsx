@@ -31,7 +31,7 @@ export default function PrintWorksheet() {
     if (!lesson) return null;
     const [grade, qs] = await Promise.all([
       lesson.grade_id ? must(sb.from('grades').select('*').eq('id', lesson.grade_id).maybeSingle()) : Promise.resolve(null),
-      must(sb.from('questions').select('*').eq('lesson_id', id).eq('kind', 'mcq').order('position').order('id')),
+      must(sb.from('questions').select('*').eq('lesson_id', id).eq('kind', 'mcq').neq('status', 'draft').order('position').order('id')),
     ]);
     return { lesson, grade: grade as Grade | null, qs: (qs as Question[]).filter(q => q.status !== 'draft' && q.options?.length === 4 && q.answer != null) };
   }, [id]);

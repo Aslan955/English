@@ -8,6 +8,7 @@ import { newLessonId } from '@/lib/util';
 import { unitNames } from '@/lib/units';
 import type { Game, Grade, Lesson, Template } from '@/lib/types';
 import { Loading, Msg } from '@/components/ui';
+import { Icon } from '@/components/Icon';
 
 export default function Dashboard() {
   const router = useRouter();
@@ -61,7 +62,7 @@ export default function Dashboard() {
     <main className="wrap page stack" style={{ gap: 26 }}>
       <div className="row between">
         <div><h1>Soạn bài</h1><span className="muted">{grades.length} khối · {lessons.length} bài · {games.length} trò chơi · {vs.length} từ vựng · {qs.length} câu hỏi</span></div>
-        <Link className="btn ghost" href="/soan/khoi">Quản lý khối lớp</Link>
+        <div className="row"><Link className="btn" href="/soan/nhap-word"><Icon name="plan" size={18} />Nhập giáo án từ Word</Link><Link className="btn ghost" href="/soan/khoi">Quản lý khối lớp</Link></div>
       </div>
       <Msg text={msg.t} kind={msg.k} />
       {todo.length > 0 && <section className="card">

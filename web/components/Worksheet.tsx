@@ -109,6 +109,9 @@ function Zoom({ v, list, onPick }: { v: Vocab | null; list: Vocab[]; onPick: (v:
   );
 }
 
+/** Câu nhập từ Word mà chưa chọn đáp án (lưu nháp, đáp án tạm = A) */
+const blankQ = (q: Question) => q.status === 'draft' && q.source !== 'ai';
+
 type Ex = { key: string; items: Question[] };
 
 const TITLE: Record<string, string> = {
@@ -188,13 +191,14 @@ export function Practice({ qs, edit }: { qs: Question[]; edit?: EditCtx }) {
                 <li key={q.id} className="ed-li"><p className="ws-q"><b>Question {i + 1}.</b></p>
                   <QuestionEditor lessonId={edit.lessonId} q={q} position={q.position} onSaved={done} onCancel={() => setOpen(null)} /></li>
               ) : (
-                <li key={q.id} {...(edit ? { className: 'ed-click', onClick: () => setOpen(q.id), title: 'Bấm để sửa câu này' } : {})}>
+                <li key={q.id} {...(edit ? { className: 'ed-click' + (blankQ(q) ? ' ed-draft' : ''), onClick: () => setOpen(q.id), title: 'Bấm để sửa câu này' } : {})}>
                   <p className="ws-q"><b>Question {i + 1}.</b> {q.prompt ? blanks(q.prompt) : kind === 'read' && edit ? <span className="muted">{q.passage}</span> : null}
+                    {edit && blankQ(q) && <span className="chip warn" style={{ marginLeft: 8 }}>Nháp · chưa chọn đáp án</span>}
                     {edit && <span className="ed-pen" aria-hidden="true"><Icon name="edit" size={16} /></span>}</p>
                   <div className={'ws-opts ' + cols(q.options!)}>
                     {q.options!.map((o, k) => (
-                      <span key={k} className={show && k === q.answer ? 'ok' : ''}>
-                        <b>{LET[k]}.</b> {o}{show && k === q.answer && <Icon name="check" size={16} />}
+                      <span key={k} className={show && k === q.answer && !blankQ(q) ? 'ok' : ''}>
+                        <b>{LET[k]}.</b> {o}{show && k === q.answer && !blankQ(q) && <Icon name="check" size={16} />}
                       </span>
                     ))}
                   </div>

@@ -23,7 +23,7 @@ export default function LessonPage() {
       must(sb.from('games').select('*').eq('lesson_id', id).order('created_at')),
       must(sb.from('game_templates').select('*')),
       must(sb.from('vocab_items').select('*').eq('lesson_id', id).order('position').order('id')),
-      must(sb.from('questions').select('*').eq('lesson_id', id).neq('status', 'draft').order('position')),
+      must(sb.from('questions').select('*').eq('lesson_id', id).order('position')),
       must(sb.from('game_sessions').select('*').eq('lesson_id', id).order('played_at', { ascending: false }).limit(5)),
       sb.from('lesson_plans').select('*').eq('lesson_id', id).order('created_at').then(r => (r.error ? [] : r.data || [])),
     ]);
@@ -41,7 +41,9 @@ export default function LessonPage() {
   if (!data) return <main className="wrap page"><Loading /></main>;
   if (data.missing) return <main className="wrap page"><p className="empty">Không tìm thấy bài học này. <Link href="/">Về trang chủ</Link></p></main>;
   const { lesson, grade, games, templates, vocab, qs, sessions, plans } = data;
-  const nq = qs.filter(q => q.kind === 'mcq').length;
+  const ready = qs.filter(q => q.status !== 'draft');
+  const nq = ready.filter(q => q.kind === 'mcq').length;
+  const drafts = qs.length - ready.length;
   const tpl = (k: string) => templates.find(t => t.key === k);
   const toggleFav = async (g: Game) => { await sb.from('games').update({ is_favorite: !g.is_favorite }).eq('id', g.id); reload(); };
   const shown = games.filter(g => g.published || session);
@@ -87,7 +89,8 @@ export default function LessonPage() {
       </section>}
 
       {(nq > 0 || edit) && <section id="bai-tap" className="ws-sec">
-        <Practice qs={qs} edit={edit} />
+        {edit && drafts > 0 && <p className="ed-hint" style={{ margin: '0 0 12px' }}><Icon name="quiz" size={18} />Có {drafts} câu nháp (chưa chọn đáp án, học sinh chưa thấy) — đánh dấu “Nháp” bên dưới. Bấm vào câu, chọn đáp án đúng rồi Lưu.</p>}
+        <Practice qs={edit ? qs : ready} edit={edit} />
       </section>}
 
       <section id="tro-choi" className="ws-sec">

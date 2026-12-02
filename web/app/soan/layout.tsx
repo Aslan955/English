@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { RequireTeacher } from '@/components/Auth';
 
-const TABS = [{ href: '/soan', label: 'Tổng quan' }, { href: '/soan/khoi', label: 'Khối lớp' }, { href: '/soan/ket-qua', label: 'Kết quả trận' }];
+const TABS = [{ href: '/soan', label: 'Tổng quan' }, { href: '/soan/nhap-word', label: 'Nhập từ Word' }, { href: '/soan/khoi', label: 'Khối lớp' }, { href: '/soan/ket-qua', label: 'Kết quả trận' }];
 
 export default function SoanLayout({ children }: { children: React.ReactNode }) {
   const path = usePathname() || '';

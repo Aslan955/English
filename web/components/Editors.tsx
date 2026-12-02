@@ -68,7 +68,7 @@ export function VocabEditor({ lessonId, v, position, onSaved, onCancel, compact 
 type QDraft = { category: string; points: number; prompt: string; options: string[]; answer: number; explanation: string; passage: string };
 const qDraft = (q: Question | null, category: string): QDraft => ({
   category: q?.category || category, points: q?.points || 200, prompt: q?.prompt || '', options: [0, 1, 2, 3].map(i => q?.options?.[i] || ''),
-  answer: q?.answer ?? 0, explanation: q?.explanation || '', passage: q?.passage || '',
+  answer: q?.status === 'draft' && q?.source !== 'ai' ? -1 : q?.answer ?? 0, explanation: q?.explanation || '', passage: q?.passage || '',
 });
 
 /** Form thêm/sửa một câu trắc nghiệm A–D. q = null là thêm mới. */
@@ -83,8 +83,9 @@ export function QuestionEditor({ lessonId, q, position, category = 'vocab', onSa
     const row = { kind: 'mcq' as const, category: f.category, points: f.points, prompt: f.prompt.trim(), options: f.options.map(o => o.trim()), answer: f.answer, answer_text: null, explanation: f.explanation.trim(), ...(hasPassage ? { passage: f.passage.trim() || null } : {}) };
     if (!row.prompt && !(hasPassage && f.passage.trim())) { setErr('Hãy nhập câu hỏi.'); return; }
     if (row.options.some(o => !o)) { setErr('Cần đủ 4 phương án A–D.'); return; }
+    if (f.answer < 0) { setErr('Hãy chọn đáp án đúng (nút tròn cạnh phương án).'); return; }
     setBusy(true); setErr('');
-    const { error } = q ? await sb.from('questions').update(row).eq('id', q.id) : await sb.from('questions').insert({ ...row, lesson_id: lessonId, position, status: 'ready' });
+    const { error } = q ? await sb.from('questions').update({ ...row, status: 'ready' }).eq('id', q.id) : await sb.from('questions').insert({ ...row, lesson_id: lessonId, position, status: 'ready' });
     setBusy(false);
     if (error) setErr('Không lưu được: ' + error.message); else onSaved(q ? 'Đã lưu câu hỏi.' : 'Đã thêm câu hỏi.');
   };
