@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Question, Vocab } from '@/lib/types';
 import { speak } from '@/game/core';
 import { Icon } from './Icon';
@@ -37,6 +37,7 @@ export function VocabTable({ vocab, edit }: { vocab: Vocab[]; edit?: EditCtx }) 
   const [open, setOpen] = useState<number | 'new' | null>(null);
   const done = (m: string, k?: 'ok' | 'err') => { setOpen(null); edit?.onSaved(m, k); };
   const nextPos = vocab.reduce((m, v) => Math.max(m, v.position), 0) + 1;
+  const [zoom, setZoom] = useState<Vocab | null>(null);
   const groups = useMemo(() => {
     const m = new Map<string, Vocab[]>();
     for (const v of vocab) { const f = family(v.pos); m.set(f, [...(m.get(f) || []), v]); }
@@ -59,10 +60,11 @@ export function VocabTable({ vocab, edit }: { vocab: Vocab[]; edit?: EditCtx }) 
                 <td className="c">{n}</td>
                 <td>
                   <span className="ws-word">
-                    {v.image_url ? <img src={v.image_url} alt="" /> : null}
+                    {v.image_url || v.video_url ? <button className="ws-thumb" onClick={e => { e.stopPropagation(); setZoom(v); }} aria-label={`Phóng to hình ${v.word}`} title="Bấm để phóng to">
+                      {v.image_url ? <img src={v.image_url} alt="" /> : <video src={v.video_url!} muted playsInline preload="metadata" />}
+                      {v.video_url && <span className="ws-thumb-play" aria-hidden="true"><Icon name="play" size={12} /></span>}</button> : null}
                     {!v.image_url && v.emoji ? <span className="ws-emo">{v.emoji}</span> : null}
                     <b>{v.word}</b>
-                    {v.video_url ? <span className="muted" title="Có video"><Icon name="play" size={14} /></span> : null}
                     <button className="ws-say" onClick={e => { e.stopPropagation(); speak(v.word, v.audio_url || undefined); }} aria-label={`Nghe ${v.word}`} title="Nghe đọc"><Icon name="audio" size={16} /></button>
                   </span>
                 </td>
@@ -74,10 +76,36 @@ export function VocabTable({ vocab, edit }: { vocab: Vocab[]; edit?: EditCtx }) 
         </tbody>
       </table>
     </div>
+    <Zoom v={zoom} list={vocab.filter(x => x.image_url || x.video_url)} onPick={setZoom} />
     {edit && (open === 'new'
       ? <VocabEditor lessonId={edit.lessonId} v={null} position={nextPos} onSaved={done} onCancel={() => setOpen(null)} />
       : <button className="btn ghost ed-add" onClick={() => setOpen('new')}><Icon name="plus" size={18} />Thêm từ</button>)}
     </>
+  );
+}
+
+/** Xem ảnh/video của từ phóng to; ←/→ để xem từ kế tiếp, Esc hoặc bấm ra ngoài để đóng */
+function Zoom({ v, list, onPick }: { v: Vocab | null; list: Vocab[]; onPick: (v: Vocab | null) => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = ref.current; if (!d) return; if (v && !d.open) d.showModal(); else if (!v && d.open) d.close(); }, [v]);
+  const i = v ? list.findIndex(x => x.id === v.id) : -1;
+  const go = (d: number) => { if (list.length > 1 && i >= 0) onPick(list[(i + d + list.length) % list.length]); };
+  return (
+    <dialog ref={ref} className="zoom" onClose={() => onPick(null)} onClick={e => { if (e.target === ref.current) onPick(null); }}
+      onKeyDown={e => { if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); }}>
+      {v && <div className="zoom-body">
+        <button className="zoom-x" onClick={() => onPick(null)} aria-label="Đóng">×</button>
+        {v.video_url ? <video key={v.video_url} src={v.video_url} poster={v.image_url || undefined} autoPlay muted loop playsInline controls />
+          : <img src={v.image_url!} alt={v.word} />}
+        <div className="zoom-cap">
+          <b>{v.word}</b>{v.pos && <span className="zoom-pos">{v.pos}</span>}{v.ipa && <span className="ipa">{v.ipa}</span>}
+          <button className="ws-say" onClick={() => speak(v.word, v.audio_url || undefined)} aria-label={`Nghe ${v.word}`}><Icon name="audio" size={18} /></button>
+          <span className="zoom-vi">{v.meaning_vi}</span>
+        </div>
+        {list.length > 1 && <><button className="zoom-nav l" onClick={() => go(-1)} aria-label="Từ trước">‹</button><button className="zoom-nav r" onClick={() => go(1)} aria-label="Từ sau">›</button>
+          <span className="zoom-n">{i + 1}/{list.length}</span></>}
+      </div>}
+    </dialog>
   );
 }
 
