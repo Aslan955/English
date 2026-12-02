@@ -176,6 +176,8 @@ function Review({ n, t, name, onClose }: { n: number; t: Tile; name: (i: number)
 }
 
 export const lixi: TemplateDef = {
-  key: 'lixi', name: 'Săn Lì Xì', source: 'questions', kinds: ['mcq', 'tf', 'fill', 'speak'], minItems: 12,
+  key: 'lixi', name: 'Săn Lì Xì', source: 'questions', kinds: ['mcq'], minItems: 12,
   teamsMin: 2, teamsMax: 2, usesTimer: true, defaultTime: 20, modes: true, theme: 'lixi', Board,
+  description: 'Hai đội lần lượt mở phong lì xì, mỗi phong bì là một câu trắc nghiệm A–D hoặc một bất ngờ.',
+  rules: ['Hai đội lần lượt chọn một phong lì xì. Mỗi phong bì là một câu trắc nghiệm A–D (100–300 điểm), có đồng hồ đếm ngược.', 'Trả lời đúng: nhận đủ điểm. Sai hoặc hết giờ: đội kia được cướp một nửa số điểm.', 'Phong bì đặc biệt: Lì xì may mắn, Nhân đôi, Cướp lì xì, Mừng tuổi đội bạn, Đổi vận, Pháo xịt, Thêm lượt.', 'Bấm phong bì đã mở để xem lại câu hỏi và đáp án.'],
 };

@@ -13,7 +13,7 @@ type Loaded = { error?: string; title: string; subtitle: string; rules: string[]
 
 const fallbackTpl = (key: string): Template => {
   const d = TEMPLATES[key];
-  return { key, name: d?.name || key, description: '', default_rules: [], content_source: d?.source || 'questions', content_kinds: d?.kinds || [], min_items: d?.minItems || 1, teams_min: d?.teamsMin || 0, teams_max: d?.teamsMax || 0, sort_order: 0 };
+  return { key, name: d?.name || key, description: d?.description || '', default_rules: d?.rules || [], content_source: d?.source || 'questions', content_kinds: d?.kinds || [], min_items: d?.minItems || 1, teams_min: d?.teamsMin || 0, teams_max: d?.teamsMax || 0, sort_order: 0 };
 };
 
 export default function PlayPage() {

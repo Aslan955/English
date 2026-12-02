@@ -108,6 +108,8 @@ function Board({ items, api }: BoardProps) {
 }
 
 export const wheel: TemplateDef = {
-  key: 'wheel', name: 'Vòng quay', source: 'questions', kinds: ['mcq', 'tf', 'fill', 'speak'], minItems: 8,
+  key: 'wheel', name: 'Vòng quay', source: 'questions', kinds: ['mcq'], minItems: 8,
   teamsMin: 2, teamsMax: 4, usesTimer: true, defaultTime: 20, Board,
+  description: 'Quay vòng để ra ô điểm hoặc ô đặc biệt, rồi trả lời một câu trắc nghiệm A–D ngẫu nhiên.',
+  rules: ['Đội đến lượt bấm Quay. Ô điểm: trả lời đúng thì nhận số điểm đó.', 'Ô đặc biệt: Nhân đôi, Mất lượt, Thêm lượt, Cướp 100 điểm.', 'Hết câu hỏi hoặc bấm Kết thúc: đội nhiều điểm nhất thắng.'],
 };

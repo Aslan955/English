@@ -15,7 +15,7 @@ export function vToItem(v: Vocab): Item {
 /** Lấy nội dung cho một trò chơi theo nguồn của template và bộ lọc loại câu hỏi */
 export function itemsFor(tpl: Pick<Template, 'content_source' | 'content_kinds'>, game: Pick<Game, 'item_filter'> | null, qs: Question[], vs: Vocab[]): Item[] {
   if (tpl.content_source === 'vocab') return vs.map(vToItem);
-  const allowed = tpl.content_kinds?.length ? tpl.content_kinds : ['mcq', 'tf', 'fill', 'speak'];
+  const allowed = tpl.content_kinds?.length ? tpl.content_kinds : ['mcq'];
   const kinds = game?.item_filter?.kinds?.length ? game.item_filter.kinds.filter(k => allowed.includes(k)) : allowed;
   return qs.filter(q => kinds.includes(q.kind)).map(qToItem);
 }

@@ -169,23 +169,20 @@ function QuestionTab({ lessonId, qs, say, reload }: { lessonId: string; qs: Ques
   const [f, setF] = useState<QDraft>(blank);
   const [paste, setPaste] = useState('');
   const [showPaste, setShowPaste] = useState(false);
-  const [filter, setFilter] = useState('');
 
   const open = (q?: Question) => {
     setEdit(q ? q.id : 'new');
-    setF(q ? { kind: q.kind, category: q.category, points: q.points, position: q.position, prompt: q.prompt || '', options: q.kind === 'mcq' ? [0, 1, 2, 3].map(i => q.options?.[i] || '') : q.options || ['', '', '', ''], answer: q.answer ?? 0, answer_text: q.answer_text || '', explanation: q.explanation || '', worksheet_no: q.worksheet_no ? String(q.worksheet_no) : '', passage_label: q.passage_label || '', passage: q.passage || '' } : blank());
+    // Mọi câu đều là trắc nghiệm A–D; câu cũ dạng khác được mở ra để đổi sang A–D
+    setF(q ? { kind: 'mcq', category: q.category === 'speak' ? 'vocab' : q.category, points: q.points, position: q.position, prompt: q.prompt || '', options: [0, 1, 2, 3].map(i => q.options?.[i] || (i === 0 && q.kind === 'fill' ? q.answer_text?.split('|')[0].trim() || '' : '')), answer: q.kind === 'fill' ? 0 : q.answer ?? 0, answer_text: q.answer_text || '', explanation: q.explanation || '', worksheet_no: q.worksheet_no ? String(q.worksheet_no) : '', passage_label: q.passage_label || '', passage: q.passage || '' } : blank());
   };
-  const setKind = (kind: QKind) => setF(x => ({ ...x, kind, category: kind === 'speak' ? 'speak' : x.category === 'speak' ? 'vocab' : x.category, answer: kind === 'tf' ? Math.min(x.answer, 1) : x.answer }));
   const save = async () => {
     const row = {
-      kind: f.kind, category: f.category, points: f.points, position: f.position, prompt: f.prompt.trim(), explanation: f.explanation.trim(),
+      kind: 'mcq' as const, category: f.category, points: f.points, position: f.position, prompt: f.prompt.trim(), explanation: f.explanation.trim(),
       worksheet_no: Number(f.worksheet_no) || null, passage_label: f.passage_label.trim() || null, passage: f.passage.trim() || null,
-      options: f.kind === 'mcq' ? f.options.map(o => o.trim()) : f.kind === 'tf' ? ['True', 'False'] : null,
-      answer: f.kind === 'mcq' || f.kind === 'tf' ? f.answer : null, answer_text: f.kind === 'fill' ? f.answer_text.trim() : null,
+      options: f.options.map(o => o.trim()), answer: f.answer, answer_text: null,
     };
     if (!row.prompt && !row.passage) { say('Hãy nhập câu hỏi hoặc đoạn văn.', 'err'); return; }
-    if (f.kind === 'mcq' && row.options!.some(o => !o)) { say('Câu trắc nghiệm cần đủ 4 phương án.', 'err'); return; }
-    if (f.kind === 'fill' && !row.answer_text) { say('Hãy nhập đáp án cho câu điền từ.', 'err'); return; }
+    if (row.options.some(o => !o)) { say('Câu trắc nghiệm cần đủ 4 phương án A–D.', 'err'); return; }
     const { error } = edit === 'new' ? await sb.from('questions').insert({ ...row, lesson_id: lessonId }) : await sb.from('questions').update(row).eq('id', edit!);
     if (error) say('Không lưu được: ' + error.message, 'err'); else { say('Đã lưu câu hỏi.', 'ok'); setEdit(null); reload(); }
   };
@@ -205,13 +202,13 @@ function QuestionTab({ lessonId, qs, say, reload }: { lessonId: string; qs: Ques
     const { error } = await sb.from('questions').insert(ok.map((p, i) => ({ lesson_id: lessonId, position: start + i, kind: 'mcq', category: 'vocab', points: p.points, prompt: p.prompt, options: p.options, answer: p.answer, explanation: p.explanation })));
     if (error) say('Không nhập được: ' + error.message, 'err'); else { say(`Đã thêm ${ok.length} câu hỏi.`, 'ok'); setPaste(''); setShowPaste(false); reload(); }
   };
-  const shown = filter ? qs.filter(q => q.kind === filter) : qs;
+  const legacy = qs.filter(q => q.kind !== 'mcq').length;
 
   return (
     <div className="stack">
       <div className="row"><button className="btn" onClick={() => open()}>Thêm câu hỏi</button><button className="btn ghost" onClick={() => setShowPaste(s => !s)}>Dán câu trắc nghiệm từ Excel</button>
-        <select className="in" style={{ width: 'auto', marginLeft: 'auto' }} value={filter} onChange={e => setFilter(e.target.value)} aria-label="Lọc theo loại">
-          <option value="">Tất cả loại</option>{(Object.keys(KIND_LABEL) as QKind[]).map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></div>
+        <span className="muted small" style={{ marginLeft: 'auto' }}>Mọi câu hỏi đều là trắc nghiệm A–B–C–D.</span></div>
+      {legacy > 0 && <Msg text={`Có ${legacy} câu chưa phải trắc nghiệm A–D nên sẽ không xuất hiện trong trò chơi. Bấm “Sửa” ở câu đó để đổi sang 4 phương án.`} kind="err" />}
       {showPaste && <div className="card stack">
         <p style={{ margin: 0 }}>Các cột theo thứ tự: <b>Câu hỏi · A · B · C · D · Đáp án (A–D) · Giải thích · Điểm</b>. Dùng ______ cho chỗ trống. Điểm để trống thì tính 200.</p>
         <textarea className="in" rows={6} value={paste} onChange={e => setPaste(e.target.value)} />
@@ -224,30 +221,27 @@ function QuestionTab({ lessonId, qs, say, reload }: { lessonId: string; qs: Ques
       {edit !== null && <form className="card stack" onSubmit={e => { e.preventDefault(); save(); }}>
         <h3>{edit === 'new' ? 'Thêm câu hỏi' : 'Sửa câu hỏi'}</h3>
         <div className="g4">
-          <label className="f">Loại<select className="in" value={f.kind} onChange={e => setKind(e.target.value as QKind)}>{(Object.keys(KIND_LABEL) as QKind[]).map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></label>
-          <label className="f">Nhóm<select className="in" value={f.category} onChange={e => setF({ ...f, category: e.target.value })}>{Object.entries(CAT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="f">Nhóm<select className="in" value={f.category} onChange={e => setF({ ...f, category: e.target.value })}>{Object.entries(CAT).filter(([k]) => k !== 'speak').map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
           <label className="f">Điểm<select className="in" value={f.points} onChange={e => setF({ ...f, points: +e.target.value })}>{[100, 200, 300].map(p => <option key={p}>{p}</option>)}</select></label>
           <label className="f">Thứ tự<input className="in" type="number" min={0} value={f.position} onChange={e => setF({ ...f, position: +e.target.value })} /></label>
-          <label className="f full">{f.kind === 'speak' ? 'Nội dung thử thách' : f.kind === 'tf' ? 'Câu nhận định (học sinh chọn Đúng / Sai)' : 'Câu hỏi (dùng ______ cho chỗ trống)'}<textarea className="in" rows={2} value={f.prompt} onChange={e => setF({ ...f, prompt: e.target.value })} autoFocus /></label>
-          {f.kind === 'mcq' && <div className="full stack" style={{ gap: 8 }}>
+          <label className="f full">Câu hỏi (dùng ______ cho chỗ trống)<textarea className="in" rows={2} value={f.prompt} onChange={e => setF({ ...f, prompt: e.target.value })} autoFocus /></label>
+          <div className="full stack" style={{ gap: 8 }}>
             {f.options.map((o, i) => <label key={i} className="row" style={{ flexWrap: 'nowrap' }}><input type="radio" name="ans" checked={f.answer === i} onChange={() => setF({ ...f, answer: i })} aria-label={`Đáp án đúng là ${LETTERS[i]}`} /><b>{LETTERS[i]}</b>
               <input className="in" value={o} onChange={e => setF({ ...f, options: f.options.map((x, j) => (j === i ? e.target.value : x)) })} placeholder={`Phương án ${LETTERS[i]}`} /></label>)}
-            <span className="small muted">Chọn nút tròn cạnh phương án đúng.</span></div>}
-          {f.kind === 'tf' && <div className="full row"><b>Đáp án:</b>{['Đúng (True)', 'Sai (False)'].map((l, i) => <label key={i} className="row"><input type="radio" name="tf" checked={f.answer === i} onChange={() => setF({ ...f, answer: i })} />{l}</label>)}</div>}
-          {f.kind === 'fill' && <label className="f full">Đáp án (nhiều đáp án đúng thì cách nhau bằng dấu |)<input className="in" value={f.answer_text} onChange={e => setF({ ...f, answer_text: e.target.value })} placeholder="away | off" /></label>}
-          <label className="f full">{f.kind === 'speak' ? 'Gợi ý / đáp án mẫu cho giáo viên' : 'Giải thích (hiện sau khi trả lời)'}<textarea className="in" rows={2} value={f.explanation} onChange={e => setF({ ...f, explanation: e.target.value })} /></label>
+            <span className="small muted">Chọn nút tròn cạnh phương án đúng.</span></div>
+          <label className="f full">Giải thích (hiện sau khi trả lời)<textarea className="in" rows={2} value={f.explanation} onChange={e => setF({ ...f, explanation: e.target.value })} /></label>
           <label className="f">Số câu trong phiếu<input className="in" type="number" min={1} value={f.worksheet_no} onChange={e => setF({ ...f, worksheet_no: e.target.value })} /></label>
           <label className="f">Nhãn đoạn văn<input className="in" value={f.passage_label} onChange={e => setF({ ...f, passage_label: e.target.value })} placeholder="A" /></label>
           <label className="f full">Đoạn văn (câu đọc hiểu; ghi chỗ trống dạng (29) ______)<textarea className="in" rows={3} value={f.passage} onChange={e => setF({ ...f, passage: e.target.value })} /></label>
         </div>
         <div className="row"><button className="btn" type="submit">Lưu câu hỏi</button><button className="btn ghost" type="button" onClick={() => setEdit(null)}>Hủy</button></div>
       </form>}
-      {!shown.length ? <p className="empty">Chưa có câu hỏi{filter && ' loại này'}.</p> :
-        <div className="scroll"><table className="t"><thead><tr><th>#</th><th>Loại</th><th>Nhóm</th><th className="n">Điểm</th><th>Nội dung</th><th>Đáp án</th><th /></tr></thead>
-          <tbody>{shown.map(q => <tr key={q.id}>
-            <td className="n">{q.worksheet_no ? `Câu ${q.worksheet_no}` : q.position}</td><td>{KIND_LABEL[q.kind]}</td><td>{CAT[q.category] || q.category}</td><td className="n">{q.points}</td>
+      {!qs.length ? <p className="empty">Chưa có câu hỏi.</p> :
+        <div className="scroll"><table className="t"><thead><tr><th>#</th><th>Nhóm</th><th className="n">Điểm</th><th>Nội dung</th><th>Đáp án</th><th /></tr></thead>
+          <tbody>{qs.map(q => <tr key={q.id} className={q.kind !== 'mcq' ? 'bad' : ''}>
+            <td className="n">{q.worksheet_no ? `Câu ${q.worksheet_no}` : q.position}</td><td>{CAT[q.category] || q.category}</td><td className="n">{q.points}</td>
             <td><div className="trunc" title={q.prompt || q.passage || ''}>{q.prompt || `Đoạn văn ${q.passage_label || ''}: ${q.passage || ''}`}</div></td>
-            <td>{q.kind === 'speak' ? <span className="muted">GV chấm</span> : q.kind === 'fill' ? q.answer_text : q.kind === 'tf' ? (q.answer === 0 ? 'Đúng' : 'Sai') : q.answer != null ? `${LETTERS[q.answer]}. ${q.options?.[q.answer] || ''}` : ''}</td>
+            <td>{q.kind !== 'mcq' ? <span className="chip">{KIND_LABEL[q.kind]} – cần đổi sang A–D</span> : q.answer != null ? `${LETTERS[q.answer]}. ${q.options?.[q.answer] || ''}` : ''}</td>
             <td className="row" style={{ flexWrap: 'nowrap' }}><button className="btn ghost small" onClick={() => open(q)}>Sửa</button><button className="btn danger small" onClick={() => del(q)}>Xóa</button></td>
           </tr>)}</tbody></table></div>}
     </div>

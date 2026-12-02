@@ -70,6 +70,8 @@ function Board({ items, api }: BoardProps) {
 }
 
 export const quiz: TemplateDef = {
-  key: 'quiz', name: 'Quiz show', source: 'questions', kinds: ['mcq', 'tf', 'fill'], minItems: 10,
+  key: 'quiz', name: 'Quiz show', source: 'questions', kinds: ['mcq'], minItems: 10,
   teamsMin: 2, teamsMax: 4, usesTimer: true, defaultTime: 20, Board,
+  description: 'Câu trắc nghiệm A–D lần lượt, điểm tăng dần; đội giơ tay trước được trả lời.',
+  rules: ['Mỗi câu có điểm tăng dần theo thứ tự.', 'Đội giơ tay trước được trả lời. Sai thì các đội còn lại được trả lời tiếp.', 'Đội nhiều điểm nhất khi hết câu hỏi thắng.'],
 };

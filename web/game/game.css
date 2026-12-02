@@ -140,3 +140,7 @@ button.env.open:disabled { cursor: default; }
 .wh-side { display: grid; gap: 14px; justify-items: start; }
 .wh-res { font: 800 clamp(30px, 4vw, 48px)/1.1 'Baloo 2', sans-serif; color: var(--red); }
 @media (max-width: 760px) { .wh { grid-template-columns: minmax(0, 1fr); } .g-opts { grid-template-columns: minmax(0, 1fr); } }
+
+/* Trò chơi từ vựng dạng trắc nghiệm */
+.vc-word { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 6px 0 14px; }
+.vc-fin { display: grid; gap: 16px; text-align: center; justify-items: center; }

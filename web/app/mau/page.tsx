@@ -10,7 +10,7 @@ const KIND: Record<string, string> = { mcq: 'trắc nghiệm', tf: 'đúng/sai',
 
 export default function TemplatesPage() {
   const { data, error } = useLoad(async () => {
-    if (!configured) return Object.values(TEMPLATES).map((d, i) => ({ key: d.key, name: d.name, description: '', default_rules: [], content_source: d.source, content_kinds: d.kinds || [], min_items: d.minItems, teams_min: d.teamsMin, teams_max: d.teamsMax, sort_order: i }) as Template);
+    if (!configured) return Object.values(TEMPLATES).map((d, i) => ({ key: d.key, name: d.name, description: d.description || '', default_rules: d.rules || [], content_source: d.source, content_kinds: d.kinds || [], min_items: d.minItems, teams_min: d.teamsMin, teams_max: d.teamsMax, sort_order: i }) as Template);
     return must(sb.from('game_templates').select('*').order('sort_order')) as Promise<Template[]>;
   }, []);
   if (error) return <main className="wrap page"><Msg text={error} kind="err" /></main>;

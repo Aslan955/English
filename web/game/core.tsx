@@ -29,6 +29,8 @@ export type TemplateDef = {
   key: string; name: string; source: 'questions' | 'vocab'; kinds?: QKind[]; minItems: number;
   teamsMin: number; teamsMax: number; usesTimer: boolean; defaultTime?: number; modes?: boolean; theme?: string;
   Board: (p: BoardProps) => React.ReactElement;
+  /** Mô tả và luật mặc định, dùng khi chưa kết nối Supabase */
+  description?: string; rules?: string[];
 };
 
 // ---------- Âm thanh (WebAudio, không cần file) ----------
