@@ -99,7 +99,7 @@ td.n{text-align:right;white-space:nowrap}
         <h2 id="qfT">Thêm câu hỏi</h2>
         <div class="g4">
           <label>Loại<select id="qk"><option value="mcq">Trắc nghiệm A–D</option><option value="speak">Thử thách nói (GV chấm)</option></select></label>
-          <label>Nhóm<select id="qc"><option value="vocab">Từ vựng</option><option value="ctx">Từ vựng trong câu</option><option value="form">Từ loại</option><option value="gram">Ngữ pháp & giới từ</option><option value="para">Câu đồng nghĩa</option><option value="read">Đọc hiểu</option><option value="speak">Thử thách nói</option></select></label>
+          <label>Nhóm<select id="qc"><option value="vocab">Từ vựng</option><option value="ctx">Từ vựng trong câu</option><option value="form">Từ loại</option><option value="gram">Ngữ pháp & giới từ</option><option value="para">Câu đồng nghĩa</option><option value="read">Đọc hiểu</option><option value="pron">Phát âm</option><option value="speak">Thử thách nói</option></select></label>
           <label>Điểm<select id="qp"><option>100</option><option selected>200</option><option>300</option></select></label>
           <label>Thứ tự<input type="number" id="qpos" min="0" step="1"></label>
           <label class="full">Câu hỏi (dùng ______ cho chỗ trống)<textarea id="qq" rows="2"></textarea></label>
@@ -128,7 +128,7 @@ td.n{text-align:right;white-space:nowrap}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sb=window.DB&&DB.sb;const UNITS=window.DB?DB.UNITS:{};
-const CAT={vocab:'Từ vựng',ctx:'Từ vựng trong câu',form:'Từ loại',gram:'Ngữ pháp',para:'Đồng nghĩa',read:'Đọc hiểu',speak:'Nói'};
+const CAT={vocab:'Từ vựng',ctx:'Từ vựng trong câu',form:'Từ loại',gram:'Ngữ pháp',para:'Đồng nghĩa',read:'Đọc hiểu',pron:'Phát âm',speak:'Nói'};
 let lessons=[],qs=[],editL=null,editQ=null;
 const say=(t,k)=>{const m=$('#msg');m.textContent=t||'';m.className='msg '+(k||'')};
 async function run(p,okMsg){const {data,error}=await p;if(error){say('Lỗi: '+error.message,'err');throw error}if(okMsg)say(okMsg,'ok');return data}

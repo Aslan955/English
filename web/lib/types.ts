@@ -30,6 +30,6 @@ export type Session = {
 };
 export const CAT: Record<string, string> = {
   vocab: 'Từ vựng', ctx: 'Từ vựng trong câu', form: 'Từ loại', gram: 'Ngữ pháp', para: 'Câu đồng nghĩa',
-  read: 'Đọc hiểu', speak: 'Thử thách nói', listen: 'Nghe',
+  read: 'Đọc hiểu', speak: 'Thử thách nói', listen: 'Nghe', pron: 'Phát âm',
 };
 export const KIND_LABEL: Record<QKind, string> = { mcq: 'Trắc nghiệm', tf: 'Đúng / Sai', fill: 'Điền từ', speak: 'Thử thách nói' };
