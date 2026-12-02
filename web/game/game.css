@@ -87,6 +87,9 @@
 button.env:hover { transform: translateY(-5px) rotate(-2deg); }
 .env.open { background: var(--gpanel); box-shadow: none; border: 2px dashed var(--gline); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; text-align: center; padding: 6px; font-size: 13px; font-weight: 700; color: var(--soft); cursor: default; }
 .env.open::before, .env.open::after { display: none; }
+button.env.open { cursor: pointer; font-family: inherit; }
+button.env.open:hover:not(:disabled) { transform: translateY(-3px); background: var(--bg); }
+button.env.open:disabled { cursor: default; }
 .env.w0 { border: 3px solid var(--t0); color: var(--t0); } .env.w1 { border: 3px solid var(--t1); color: var(--t1); }
 .lx-sp { text-align: center; display: grid; justify-items: center; gap: 8px; }
 .lx-sp .lx-env { width: 120px; height: 144px; border-radius: 12px; background: linear-gradient(170deg, #ef3b36, #b3121c); display: grid; place-items: center; animation: lx-wob 1s ease-in-out; }
