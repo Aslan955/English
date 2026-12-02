@@ -22,7 +22,7 @@
 }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-padding-top: 80px; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 'Be Vietnam Pro', system-ui, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 16.5px/1.55 'Nunito', system-ui, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, .display { font-family: 'Baloo 2', system-ui, sans-serif; line-height: 1.1; letter-spacing: -.01em; }
 h1 { font-size: clamp(30px, 4vw, 44px); margin: 0 0 6px; }
 h2 { font-size: clamp(22px, 2.6vw, 28px); margin: 0 0 12px; }
@@ -390,7 +390,7 @@ table.ws-table { width: 100%; border-collapse: collapse; font-size: 15px; backgr
 @media (min-width: 760px) { .ws-practice-head .btn { position: absolute; right: 0; } }
 .ws-ex { padding-top: 18px; margin-top: 18px; border-top: 1px dashed var(--line); }
 .ws-ex:first-of-type { border-top: 0; margin-top: 6px; }
-.ws-ex h3 { font: 700 16px/1.45 'Be Vietnam Pro', system-ui, sans-serif; margin: 0 0 10px; }
+.ws-ex h3 { font: 800 16.5px/1.45 'Nunito', system-ui, sans-serif; margin: 0 0 10px; }
 .ws-ex h3 span { color: var(--red); }
 .ws-passage { margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; background: light-dark(#fffaf3, #24120f); border-left: 4px solid var(--gold); line-height: 1.75; text-align: justify; }
 .ws-gap, .ws-blank { font-weight: 700; color: var(--red); white-space: nowrap; }

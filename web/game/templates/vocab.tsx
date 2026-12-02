@@ -127,11 +127,13 @@ export function ClassBoard({ items, api, modes }: { items: VItem[]; api: Api; mo
 /** Các đội lần lượt trả lời câu trắc nghiệm từ vựng (Ghép cặp: chọn từ theo nghĩa · Đoán từ: chọn cách viết đúng) */
 export function TeamBoard({ items, api, modes }: { items: VItem[]; api: Api; modes: VMode[] }) {
   const { teams, turn } = api;
-  const [qs] = useState(() => buildVocab(items, modes, api.settings.count).map(x => x.q));
+  const [list] = useState(() => buildVocab(items, modes, api.settings.count));
+  const qs = list.map(x => x.q);
   const [i, setI] = useState(0);
   const [st, setSt] = useState<St>(fresh);
   const [team, setTeam] = useState(turn);
   const q = qs[i];
+  const pic = list[i]?.mode !== 'meaning' ? list[i]?.v.image : '';
   const name = (t: number) => teams[t]?.name || '';
 
   const pick = (k: number) => {
@@ -157,6 +159,7 @@ export function TeamBoard({ items, api, modes }: { items: VItem[]; api: Api; mod
         <span className="g-chip alt">{q.points} điểm</span>
         <span className="g-who" style={{ ['--tc' as string]: `var(--t${t})` }}>Lượt: {name(t)}</span>
       </div>
+      {pic && <img className="vc-img" src={pic} alt="" />}
       <QBody q={q} wrong={st.wrong} right={st.right} reveal={st.done} locked={st.done} onPick={pick} onFill={() => {}} />
       {st.done && <p className={'g-fb ' + (st.right != null ? 'good' : 'bad')}>{st.right != null ? `Chính xác! +${q.points} điểm cho ${name(team)}` : `Chưa đúng. Đáp án: ${q.options![q.answer!]}`}</p>}
       {st.done && q.explanation && <p className="g-ex">{q.explanation}</p>}
