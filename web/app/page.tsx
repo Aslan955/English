@@ -6,6 +6,7 @@ import { useLoad } from '@/lib/useLoad';
 import { fold, fmtDate } from '@/lib/util';
 import type { Game, Grade, Lesson, Session, Template } from '@/lib/types';
 import { Loading, Msg, NotConfigured, RulesDialog } from '@/components/ui';
+import { GameBadge, Icon } from '@/components/Icon';
 
 type Data = { grades: Grade[]; lessons: Lesson[]; games: Game[]; templates: Template[]; sessions: Session[] };
 
@@ -50,20 +51,22 @@ export default function Home() {
 
   return (
     <main>
-      <section style={{ background: 'var(--bg2)', borderBottom: '1px solid var(--line)' }}>
-        <div className="wrap" style={{ padding: '28px max(4vw,16px)' }}>
+      <section className="hero">
+        <div className="wrap">
           <h1>Kho trò chơi tiếng Anh</h1>
-          <p className="muted" style={{ marginTop: 0 }}>Chọn khối lớp → bài học → trò chơi, chiếu lên màn hình và chơi theo đội.</p>
-          <label className="f" style={{ maxWidth: 520 }}>Tìm bài, chủ đề, từ vựng hoặc trò chơi
-            <input className="in" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Ví dụ: Tet, customs, Unit 5, longevity…" />
-          </label>
+          <p>Chọn khối lớp → bài học → trò chơi, chiếu lên màn hình và chơi theo đội. Mọi câu hỏi đều là trắc nghiệm A–D.</p>
+          <div className="search">
+            <Icon name="sparkle" />
+            <input className="in" type="search" aria-label="Tìm bài, chủ đề, từ vựng hoặc trò chơi" value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm bài, chủ đề, từ vựng… ví dụ: Tet, Unit 5, longevity" />
+          </div>
+          <div className="stats"><span><b>{lessons.length}</b>bài học</span><span><b>{games.length}</b>trò chơi</span><span><b>{templates.length}</b>kiểu trò chơi</span></div>
         </div>
       </section>
 
       <div className="wrap page stack" style={{ gap: 32 }}>
         {fq ? (
           <section>
-            <h2>Kết quả tìm kiếm</h2>
+            <div className="sec-title"><h2>Kết quả tìm kiếm</h2></div>
             {!lessonHits.length && !gameHits.length && <p className="empty">Không tìm thấy kết quả. Thử từ khóa khác nhé.</p>}
             <div className="grid wide">
               {lessonHits.map(l => {
@@ -74,13 +77,13 @@ export default function Home() {
                 </Link>;
               })}
               {gameHits.map(g => <Link key={g.id} href={`/b/${g.lesson_id}`} className="game-card" style={{ textDecoration: 'none' }}>
-                <span className="chip" style={{ justifySelf: 'start' }}>{tplName(g.template_key)}</span><h3>{g.title}</h3><span className="small muted">{label(g.lesson_id)}</span>
+                <div className="head"><GameBadge tpl={g.template_key} /><div><h3>{g.title}</h3><span className="small muted">{tplName(g.template_key)} · {label(g.lesson_id)}</span></div></div>
               </Link>)}
             </div>
           </section>
         ) : <>
           <section>
-            <h2>Khối lớp</h2>
+            <div className="sec-title"><h2>Khối lớp</h2></div>
             {!grades.length ? <p className="empty">Chưa có khối lớp nào. Vào Soạn bài → Khối lớp để tạo.</p> :
               <div className="grid">
                 {grades.map(g => {
@@ -94,18 +97,18 @@ export default function Home() {
           </section>
 
           {favs.length > 0 && <section>
-            <h2>Trò chơi yêu thích</h2>
+            <div className="sec-title"><h2>Trò chơi yêu thích</h2></div>
             <div className="grid wide">
               {favs.map(g => <div key={g.id} className="game-card">
-                <div className="row between"><span className="chip">{tplName(g.template_key)}</span><span className="star" aria-label="Yêu thích">★</span></div>
-                <h3>{g.title}</h3><span className="small muted">{label(g.lesson_id)} · {g.players} · {g.duration}</span>
-                <div className="row"><Link className="btn" href={`/play/${g.id}`}>Chơi</Link><button className="btn ghost" onClick={() => setRules(g)}>Luật chơi</button></div>
+                <div className="head"><GameBadge tpl={g.template_key} /><div><h3>{g.title}</h3><span className="small muted">{tplName(g.template_key)} · {label(g.lesson_id)}</span></div><span className="star" aria-label="Yêu thích">★</span></div>
+                <span className="row small muted"><span className="chip">{g.players}</span><span className="chip">{g.duration}</span></span>
+                <div className="row"><Link className="btn" href={`/play/${g.id}`}><Icon name="play" size={16} />Chơi</Link><button className="btn ghost" onClick={() => setRules(g)}>Luật chơi</button></div>
               </div>)}
             </div>
           </section>}
 
           {sessions.length > 0 && <section>
-            <h2>Trận đấu gần đây</h2>
+            <div className="sec-title"><h2>Trận đấu gần đây</h2></div>
             <div className="scroll"><table className="t">
               <thead><tr><th>Thời gian</th><th>Lớp</th><th>Bài</th><th>Tỉ số</th></tr></thead>
               <tbody>{sessions.map(s => <tr key={s.id}><td>{fmtDate(s.played_at)}</td><td>{s.class_name || '—'}</td><td>{label(s.lesson_id)}</td>

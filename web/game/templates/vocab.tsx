@@ -84,7 +84,7 @@ export function ClassBoard({ items, api, modes }: { items: VItem[]; api: Api; mo
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && st.done && !fin) { e.preventDefault(); next(); }
-      else if (e.key.toLowerCase() === 's' && cur && (cur.mode === 'meaning' || st.done)) speak(cur.v.word);
+      else if (e.key.toLowerCase() === 's' && cur && (cur.mode === 'meaning' || st.done)) speak(cur.v.word, cur.v.audio);
     };
     addEventListener('keydown', h); return () => removeEventListener('keydown', h);
   });
@@ -112,7 +112,7 @@ export function ClassBoard({ items, api, modes }: { items: VItem[]; api: Api; mo
         {showWord ? <>
           <div className="fc-word">{v.word}</div>
           {(v.ipa || v.pos) && <div className="fc-ipa">{v.pos && <i>{v.pos} </i>}{v.ipa}</div>}
-          <button className="g-tb" onClick={() => speak(v.word)}>Nghe phát âm</button>
+          <button className="g-tb" onClick={() => speak(v.word, v.audio)}>Nghe phát âm</button>
         </> : <div className="fc-mean">{v.meaning}</div>}
       </div>
       <QBody q={q} wrong={st.wrong} right={st.right} reveal={st.done} locked={st.done} onPick={pick} onFill={() => {}} />

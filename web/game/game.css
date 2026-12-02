@@ -11,7 +11,7 @@
 .g-title h1 { font-size: clamp(28px, 3.6vw, 42px); margin: 0; color: var(--red); }
 .game.lixi .g-title h1 { color: light-dark(var(--red), var(--gold)); }
 .g-title p { margin: 2px 0 0; color: var(--soft); font-weight: 600; }
-.g-back { font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: none; }
+.g-back { font-size: 14px; font-weight: 700; color: var(--soft); text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; }
 .g-tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .g-tb { min-height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--gline); background: var(--gpanel); font-weight: 700; font-size: 15px; cursor: pointer; }
 .g-tb:disabled { opacity: .5; cursor: default; }

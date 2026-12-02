@@ -9,7 +9,7 @@ export function qToItem(q: Question): Item {
   };
 }
 export function vToItem(v: Vocab): Item {
-  return { type: 'v', id: 'v' + v.id, word: v.word, pos: v.pos || '', ipa: v.ipa || '', meaning: v.meaning_vi || '', example: v.example || '', image: v.image_url || '' };
+  return { type: 'v', id: 'v' + v.id, word: v.word, pos: v.pos || '', ipa: v.ipa || '', meaning: v.meaning_vi || '', example: v.example || '', image: v.image_url || '', audio: v.audio_url || '' };
 }
 
 /** Lấy nội dung cho một trò chơi theo nguồn của template và bộ lọc loại câu hỏi */
@@ -17,7 +17,7 @@ export function itemsFor(tpl: Pick<Template, 'content_source' | 'content_kinds'>
   if (tpl.content_source === 'vocab') return vs.map(vToItem);
   const allowed = tpl.content_kinds?.length ? tpl.content_kinds : ['mcq'];
   const kinds = game?.item_filter?.kinds?.length ? game.item_filter.kinds.filter(k => allowed.includes(k)) : allowed;
-  return qs.filter(q => kinds.includes(q.kind)).map(qToItem);
+  return qs.filter(q => kinds.includes(q.kind) && q.status !== 'draft').map(qToItem);
 }
 
 /** Đếm nội dung sẵn có của một bài theo từng loại */

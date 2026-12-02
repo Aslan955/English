@@ -4,14 +4,29 @@
 
 | Thư mục | Nội dung |
 |---|---|
-| `web/` | **App mới (Phase 1)**: Next.js. Khối lớp → Bài học → Trò chơi, khu soạn bài `/soan`, 6 mẫu trò chơi. Deploy bằng một project Vercel riêng (Root Directory = `web`). |
-| `supabase/` | `schema.sql` (bảng gốc) và `002_phase1.sql` (khối lớp, từ vựng, mẫu trò chơi, trò chơi, kết quả trận). Chạy trong Supabase → SQL Editor. |
-| gốc repo | Trang HTML cũ (`index.html`, `play/`, `admin/`), vẫn chạy ở english-eight-xi.vercel.app cho tới khi app mới thay thế. |
+| `web/` | **App mới**: Next.js. Khối lớp → Bài học → Trò chơi, khu soạn bài `/soan`, 6 mẫu trò chơi (đều trắc nghiệm A–D), giáo án + chế độ Dạy, in phiếu/giáo án/thẻ từ, tự luyện qua link/QR, ảnh/âm thanh từ vựng, AI gợi ý câu hỏi. Deploy bằng một project Vercel riêng (Root Directory = `web`). |
+| `supabase/` | Các migration chạy lần lượt trong Supabase → SQL Editor: `schema.sql`, `002_phase1.sql` … `006_phase2.sql`. |
+| gốc repo | Trang HTML cũ (`index.html`, `play/`, `admin/`), vẫn chạy ở english-eight-xi.vercel.app. |
+
+## Trang chính của app mới
+
+| Đường dẫn | Dùng để |
+|---|---|
+| `/b/<bài>` | Trang bài: trò chơi, giáo án, từ vựng, nút in và chia sẻ (giáo viên) |
+| `/soan/bai/<bài>` | Soạn bài: thông tin, từ vựng (ảnh/âm thanh), câu hỏi (AI gợi ý, duyệt nháp), trò chơi, giáo án |
+| `/soan/bai/<bài>/giao-an/<id>` | Soạn giáo án 5 bước (Warm-up → Presentation → Practice → Production → Wrap-up) |
+| `/day/<giáo án>` | Chế độ Dạy trên máy chiếu: từng bước, đồng hồ đếm ngược, mở trò chơi trong bước |
+| `/in/phieu/<bài>`, `/in/giao-an/<id>`, `/in/the/<bài>` | In phiếu trắc nghiệm (đề A/B + đáp án), giáo án, thẻ từ (A4, Lưu PDF) |
+| `/luyen/<trò chơi>` | Học sinh tự luyện trên điện thoại (giáo viên bật trong nút Chia sẻ) |
 
 ## Biến môi trường cho Vercel (project app mới)
 
 - `NEXT_PUBLIC_SUPABASE_URL` = `https://pfmpbfqowpehbiufaghw.supabase.co`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = Publishable key (Supabase → Project Settings → API Keys). Không dùng Secret key.
+- `ANTHROPIC_API_KEY` (không bắt buộc) = khóa Claude API để bật “AI gợi ý câu hỏi”. Không có thì nút AI báo chưa bật.
+- `ANTHROPIC_MODEL` (không bắt buộc) = tên model Claude muốn dùng; mặc định `claude-sonnet-4-5`.
+
+Sau khi thêm hoặc đổi biến, bấm Redeploy để biến có hiệu lực.
 
 ## Thêm mẫu trò chơi mới
 

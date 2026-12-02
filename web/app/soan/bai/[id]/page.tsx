@@ -1,52 +1,67 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { sb, must } from '@/lib/supabase';
 import { useLoad } from '@/lib/useLoad';
 import { LETTERS, letterToIndex, newLessonId, parseTable } from '@/lib/util';
-import { CAT, KIND_LABEL, type Game, type Grade, type Lesson, type QKind, type Question, type Template, type Vocab } from '@/lib/types';
+import { CAT, KIND_LABEL, STAGES, type QKind, type Game, type Grade, type Lesson, type LessonPlan, type Question, type Template, type Vocab } from '@/lib/types';
 import { Loading, Msg } from '@/components/ui';
+import { GameBadge, Icon } from '@/components/Icon';
+import { ShareDialog } from '@/components/Share';
+import { MediaField } from '@/components/Media';
+import { AiPanel } from '@/components/Ai';
 
 type Say = (t: string, k?: 'ok' | 'err') => void;
-type D = { lesson: Lesson; grades: Grade[]; vocab: Vocab[]; qs: Question[]; games: Game[]; templates: Template[] };
+type D = { lesson: Lesson; grades: Grade[]; vocab: Vocab[]; qs: Question[]; games: Game[]; templates: Template[]; plans: LessonPlan[] };
+type TabKey = 'info' | 'vocab' | 'q' | 'games' | 'plans';
 
 export default function LessonEditor() {
   const { id } = useParams<{ id: string }>();
   const { data, error, reload } = useLoad<D | { missing: true }>(async () => {
     const lesson = await must(sb.from('lessons').select('*').eq('id', id).maybeSingle()) as Lesson | null;
     if (!lesson) return { missing: true };
-    const [grades, vocab, qs, games, templates] = await Promise.all([
+    const [grades, vocab, qs, games, templates, plans] = await Promise.all([
       must(sb.from('grades').select('*').order('sort_order')),
       must(sb.from('vocab_items').select('*').eq('lesson_id', id).order('position').order('id')),
       must(sb.from('questions').select('*').eq('lesson_id', id).order('position').order('id')),
       must(sb.from('games').select('*').eq('lesson_id', id).order('created_at')),
       must(sb.from('game_templates').select('*').order('sort_order')),
+      sb.from('lesson_plans').select('*').eq('lesson_id', id).order('created_at').then(r => (r.error ? [] : r.data || [])),
     ]);
-    return { lesson, grades, vocab, qs, games, templates } as D;
+    return { lesson, grades, vocab, qs, games, templates, plans } as D;
   }, [id]);
-  const [tab, setTab] = useState<'info' | 'vocab' | 'q' | 'games'>('info');
+  const params = useSearchParams();
+  const [tab, setTab] = useState<TabKey>('info');
+  useEffect(() => { const t = params.get('tab'); if (t && ['info', 'vocab', 'q', 'games', 'plans'].includes(t)) setTab(t as TabKey); }, [params]);
   const [msg, setMsg] = useState<{ t: string; k?: 'ok' | 'err' }>({ t: '' });
   const say: Say = (t, k) => setMsg({ t, k });
   if (error) return <main className="wrap page"><Msg text={error} kind="err" /></main>;
   if (!data) return <main className="wrap page"><Loading /></main>;
   if ('missing' in data) return <main className="wrap page"><p className="empty">Không tìm thấy bài này. <Link href="/soan">Về trang soạn bài</Link></p></main>;
-  const { lesson, grades, vocab, qs, games, templates } = data;
+  const { lesson, grades, vocab, qs, games, templates, plans } = data;
   const grade = grades.find(g => g.id === lesson.grade_id);
-  const tabs = [['info', 'Thông tin'], ['vocab', `Từ vựng (${vocab.length})`], ['q', `Câu hỏi (${qs.length})`], ['games', `Trò chơi (${games.length})`]] as const;
+  const drafts = qs.filter(q => q.status === 'draft').length;
+  const tabs = [['info', 'Thông tin', 'edit'], ['vocab', `Từ vựng (${vocab.length})`, 'book'], ['q', `Câu hỏi (${qs.length - drafts}${drafts ? ` + ${drafts} nháp` : ''})`, 'quiz'], ['games', `Trò chơi (${games.length})`, 'play'], ['plans', `Giáo án (${plans.length})`, 'plan']] as const;
 
   return (
     <main className="wrap page" style={{ ['--gc' as string]: grade?.color }}>
       <div className="crumbs"><Link href="/soan">Soạn bài</Link><span>›</span><span>{grade?.name}</span></div>
-      <div className="row between"><h1>Unit {lesson.unit}: {lesson.title}</h1><Link className="btn ghost" href={`/b/${lesson.id}`}>Xem trang bài</Link></div>
+      <div className="row between" style={{ alignItems: 'flex-start' }}><h1>Unit {lesson.unit}: {lesson.title}</h1>
+        <div className="actions">
+          <Link className="btn ghost small" href={`/in/phieu/${lesson.id}`}><Icon name="print" size={16} />In phiếu</Link>
+          <Link className="btn ghost small" href={`/in/the/${lesson.id}`}><Icon name="flashcard" size={16} />In thẻ từ</Link>
+          <Link className="btn ghost small" href={`/b/${lesson.id}`}>Xem trang bài</Link>
+        </div></div>
       <div className="tabs" role="tablist" style={{ marginTop: 12 }}>
-        {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); say(''); }}>{l}</button>)}
+        {tabs.map(([k, l, ic]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); say(''); }}><Icon name={ic} size={16} />{l}</button>)}
       </div>
       <Msg text={msg.t} kind={msg.k} />
       {tab === 'info' && <InfoTab d={data} say={say} reload={reload} />}
       {tab === 'vocab' && <VocabTab lessonId={lesson.id} vocab={vocab} say={say} reload={reload} />}
-      {tab === 'q' && <QuestionTab lessonId={lesson.id} qs={qs} say={say} reload={reload} />}
+      {tab === 'q' && <QuestionTab lesson={lesson} gradeName={grade?.name || ''} vocab={vocab} qs={qs} say={say} reload={reload} />}
       {tab === 'games' && <GamesTab lesson={lesson} games={games} templates={templates} say={say} reload={reload} />}
+      {tab === 'plans' && <PlansTab lesson={lesson} plans={plans} say={say} reload={reload} />}
     </main>
   );
 }
@@ -100,8 +115,8 @@ function InfoTab({ d, say, reload }: { d: D; say: Say; reload: () => void }) {
 }
 
 // ---------------- Từ vựng ----------------
-type VDraft = { word: string; pos: string; ipa: string; meaning_vi: string; example: string; image_url: string };
-const vBlank: VDraft = { word: '', pos: '', ipa: '', meaning_vi: '', example: '', image_url: '' };
+type VDraft = { word: string; pos: string; ipa: string; meaning_vi: string; example: string; image_url: string; audio_url: string };
+const vBlank: VDraft = { word: '', pos: '', ipa: '', meaning_vi: '', example: '', image_url: '', audio_url: '' };
 
 function VocabTab({ lessonId, vocab, say, reload }: { lessonId: string; vocab: Vocab[]; say: Say; reload: () => void }) {
   const [edit, setEdit] = useState<number | 'new' | null>(null);
@@ -114,7 +129,7 @@ function VocabTab({ lessonId, vocab, say, reload }: { lessonId: string; vocab: V
   const parsed = body.map(r => ({ word: r[0] || '', pos: r[1] || '', ipa: r[2] || '', meaning_vi: r[3] || '', example: r[4] || '', err: !r[0] ? 'Thiếu từ' : !r[3] ? 'Thiếu nghĩa' : '' }));
   const ok = parsed.filter(p => !p.err);
 
-  const open = (v?: Vocab) => { setEdit(v ? v.id : 'new'); setF(v ? { word: v.word, pos: v.pos || '', ipa: v.ipa || '', meaning_vi: v.meaning_vi || '', example: v.example || '', image_url: v.image_url || '' } : vBlank); };
+  const open = (v?: Vocab) => { setEdit(v ? v.id : 'new'); setF(v ? { word: v.word, pos: v.pos || '', ipa: v.ipa || '', meaning_vi: v.meaning_vi || '', example: v.example || '', image_url: v.image_url || '', audio_url: v.audio_url || '' } : vBlank); };
   const save = async () => {
     if (!f.word.trim()) { say('Hãy nhập từ.', 'err'); return; }
     const row = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()]));
@@ -147,13 +162,14 @@ function VocabTab({ lessonId, vocab, say, reload }: { lessonId: string; vocab: V
           <label className="f">Phiên âm<input className="in" value={f.ipa} onChange={e => setF({ ...f, ipa: e.target.value })} /></label>
           <label className="f">Nghĩa<input className="in" value={f.meaning_vi} onChange={e => setF({ ...f, meaning_vi: e.target.value })} /></label>
           <label className="f" style={{ gridColumn: 'span 2' }}>Câu ví dụ<input className="in" value={f.example} onChange={e => setF({ ...f, example: e.target.value })} /></label>
-          <label className="f" style={{ gridColumn: 'span 2' }}>Link hình ảnh (không bắt buộc)<input className="in" value={f.image_url} onChange={e => setF({ ...f, image_url: e.target.value })} placeholder="https://…" /></label>
+          <div style={{ gridColumn: 'span 2' }}><MediaField kind="image" folder={`vocab/${lessonId}`} value={f.image_url} onChange={u => setF({ ...f, image_url: u })} /></div>
+          <div style={{ gridColumn: 'span 2' }}><MediaField kind="audio" folder={`vocab/${lessonId}`} value={f.audio_url} onChange={u => setF({ ...f, audio_url: u })} /></div>
         </div>
         <div className="row"><button className="btn" type="submit">Lưu</button><button className="btn ghost" type="button" onClick={() => setEdit(null)}>Hủy</button></div>
       </form>}
       {!vocab.length ? <p className="empty">Chưa có từ vựng. Bấm “Dán từ Excel” để nhập nhanh cả bảng.</p> :
-        <div className="scroll"><table className="t"><thead><tr><th>#</th><th>Từ</th><th>Loại</th><th>Phiên âm</th><th>Nghĩa</th><th>Ví dụ</th><th /></tr></thead>
-          <tbody>{vocab.map((v, i) => <tr key={v.id}><td className="n">{i + 1}</td><td><b>{v.word}</b></td><td>{v.pos}</td><td>{v.ipa}</td><td>{v.meaning_vi}</td><td className="trunc">{v.example}</td>
+        <div className="scroll"><table className="t"><thead><tr><th>#</th><th>Ảnh</th><th>Từ</th><th>Loại</th><th>Phiên âm</th><th>Nghĩa</th><th>Ví dụ</th><th /></tr></thead>
+          <tbody>{vocab.map((v, i) => <tr key={v.id}><td className="n">{i + 1}</td><td>{v.image_url ? <img className="thumb" src={v.image_url} alt="" /> : <span className="muted small">—</span>}</td><td><b>{v.word}</b>{v.audio_url && <span className="muted"> <Icon name="audio" size={14} /></span>}</td><td>{v.pos}</td><td>{v.ipa}</td><td>{v.meaning_vi}</td><td className="trunc">{v.example}</td>
             <td className="row" style={{ flexWrap: 'nowrap' }}><button className="btn ghost small" onClick={() => open(v)}>Sửa</button><button className="btn danger small" onClick={() => del(v)}>Xóa</button></td></tr>)}</tbody></table></div>}
     </div>
   );
@@ -162,7 +178,11 @@ function VocabTab({ lessonId, vocab, say, reload }: { lessonId: string; vocab: V
 // ---------------- Câu hỏi ----------------
 type QDraft = { kind: QKind; category: string; points: number; position: number; prompt: string; options: string[]; answer: number; answer_text: string; explanation: string; worksheet_no: string; passage_label: string; passage: string };
 
-function QuestionTab({ lessonId, qs, say, reload }: { lessonId: string; qs: Question[]; say: Say; reload: () => void }) {
+function QuestionTab({ lesson, gradeName, vocab, qs, say, reload }: { lesson: Lesson; gradeName: string; vocab: Vocab[]; qs: Question[]; say: Say; reload: () => void }) {
+  const lessonId = lesson.id;
+  const [showAi, setShowAi] = useState(false);
+  const draftIds = qs.filter(q => q.status === 'draft').map(q => q.id);
+  const approve = async (ids: number[]) => { const { error } = await sb.from('questions').update({ status: 'ready' }).in('id', ids); if (error) say('Không duyệt được: ' + error.message, 'err'); else { say(`Đã duyệt ${ids.length} câu.`, 'ok'); reload(); } };
   const next = () => (qs.reduce((m, q) => Math.max(m, q.position), 0)) + 1;
   const blank = (): QDraft => ({ kind: 'mcq', category: 'vocab', points: 200, position: next(), prompt: '', options: ['', '', '', ''], answer: 0, answer_text: '', explanation: '', worksheet_no: '', passage_label: '', passage: '' });
   const [edit, setEdit] = useState<number | 'new' | null>(null);
@@ -207,7 +227,10 @@ function QuestionTab({ lessonId, qs, say, reload }: { lessonId: string; qs: Ques
   return (
     <div className="stack">
       <div className="row"><button className="btn" onClick={() => open()}>Thêm câu hỏi</button><button className="btn ghost" onClick={() => setShowPaste(s => !s)}>Dán câu trắc nghiệm từ Excel</button>
+        <button className="btn soft" onClick={() => setShowAi(s => !s)} aria-expanded={showAi}><Icon name="sparkle" size={18} />AI gợi ý</button>
+        {draftIds.length > 0 && <button className="btn good" onClick={() => approve(draftIds)}><Icon name="check" size={18} />Duyệt tất cả {draftIds.length} câu nháp</button>}
         <span className="muted small" style={{ marginLeft: 'auto' }}>Mọi câu hỏi đều là trắc nghiệm A–B–C–D.</span></div>
+      {showAi && <AiPanel lesson={lesson} gradeName={gradeName} vocab={vocab} qs={qs} onSaved={reload} say={say} />}
       {legacy > 0 && <Msg text={`Có ${legacy} câu chưa phải trắc nghiệm A–D nên sẽ không xuất hiện trong trò chơi. Bấm “Sửa” ở câu đó để đổi sang 4 phương án.`} kind="err" />}
       {showPaste && <div className="card stack">
         <p style={{ margin: 0 }}>Các cột theo thứ tự: <b>Câu hỏi · A · B · C · D · Đáp án (A–D) · Giải thích · Điểm</b>. Dùng ______ cho chỗ trống. Điểm để trống thì tính 200.</p>
@@ -238,11 +261,11 @@ function QuestionTab({ lessonId, qs, say, reload }: { lessonId: string; qs: Ques
       </form>}
       {!qs.length ? <p className="empty">Chưa có câu hỏi.</p> :
         <div className="scroll"><table className="t"><thead><tr><th>#</th><th>Nhóm</th><th className="n">Điểm</th><th>Nội dung</th><th>Đáp án</th><th /></tr></thead>
-          <tbody>{qs.map(q => <tr key={q.id} className={q.kind !== 'mcq' ? 'bad' : ''}>
+          <tbody>{qs.map(q => <tr key={q.id} className={q.kind !== 'mcq' ? 'bad' : q.status === 'draft' ? 'draft' : ''}>
             <td className="n">{q.worksheet_no ? `Câu ${q.worksheet_no}` : q.position}</td><td>{CAT[q.category] || q.category}</td><td className="n">{q.points}</td>
             <td><div className="trunc" title={q.prompt || q.passage || ''}>{q.prompt || `Đoạn văn ${q.passage_label || ''}: ${q.passage || ''}`}</div></td>
             <td>{q.kind !== 'mcq' ? <span className="chip">{KIND_LABEL[q.kind]} – cần đổi sang A–D</span> : q.answer != null ? `${LETTERS[q.answer]}. ${q.options?.[q.answer] || ''}` : ''}</td>
-            <td className="row" style={{ flexWrap: 'nowrap' }}><button className="btn ghost small" onClick={() => open(q)}>Sửa</button><button className="btn danger small" onClick={() => del(q)}>Xóa</button></td>
+            <td className="row" style={{ flexWrap: 'nowrap' }}>{q.status === 'draft' && <><span className="chip warn">Nháp AI</span><button className="btn good small" onClick={() => approve([q.id])}>Duyệt</button></>}<button className="btn ghost small" onClick={() => open(q)}>Sửa</button><button className="btn danger small" onClick={() => del(q)}>Xóa</button></td>
           </tr>)}</tbody></table></div>}
     </div>
   );
@@ -250,18 +273,58 @@ function QuestionTab({ lessonId, qs, say, reload }: { lessonId: string; qs: Ques
 
 // ---------------- Trò chơi của bài ----------------
 function GamesTab({ lesson, games, templates, say, reload }: { lesson: Lesson; games: Game[]; templates: Template[]; say: Say; reload: () => void }) {
+  const [share, setShare] = useState<Game | null>(null);
   const del = async (g: Game) => { if (!confirm(`Xóa trò chơi “${g.title}”? Kết quả các trận đã chơi vẫn được giữ.`)) return; const { error } = await sb.from('games').delete().eq('id', g.id); if (error) say(error.message, 'err'); else reload(); };
   return (
     <div className="stack">
-      <div className="row"><Link className="btn" href={`/soan/bai/${lesson.id}/tro-choi/moi`}>Tạo trò chơi</Link></div>
+      <div className="row"><Link className="btn" href={`/soan/bai/${lesson.id}/tro-choi/moi`}><Icon name="plus" size={18} />Tạo trò chơi</Link></div>
       {!games.length ? <p className="empty">Bài này chưa có trò chơi.</p> :
         <div className="grid wide">{games.map(g => (
           <div key={g.id} className="game-card">
-            <div className="row between"><span className="chip">{templates.find(t => t.key === g.template_key)?.name || g.template_key}</span>{g.is_favorite && <span className="star">★</span>}</div>
-            <h3>{g.title}{!g.published && <span className="small muted"> (đang ẩn)</span>}</h3>
-            <span className="small muted">{g.players} · {g.duration}</span>
-            <div className="row"><Link className="btn small" href={`/soan/bai/${lesson.id}/tro-choi/${g.id}`}>Sửa</Link><Link className="btn ghost small" href={`/play/${g.id}`}>Chơi thử</Link><button className="btn danger small" onClick={() => del(g)}>Xóa</button></div>
+            <div className="head"><GameBadge tpl={g.template_key} />
+              <div><h3>{g.title}</h3><span className="small muted">{templates.find(t => t.key === g.template_key)?.name || g.template_key}{!g.published && ' · đang ẩn'}</span></div>
+              {g.is_favorite && <span className="star">★</span>}</div>
+            <div className="row"><span className="chip">{g.players}</span><span className="chip">{g.duration}</span>{g.practice && <span className="chip ok">Đang mở tự luyện</span>}</div>
+            <div className="row"><Link className="btn small" href={`/soan/bai/${lesson.id}/tro-choi/${g.id}`}><Icon name="edit" size={16} />Sửa</Link><Link className="btn ghost small" href={`/play/${g.id}`}>Chơi thử</Link>
+              <button className="btn ghost small" onClick={() => setShare(g)}><Icon name="share" size={16} />Chia sẻ</button><button className="btn danger small" onClick={() => del(g)}>Xóa</button></div>
           </div>))}</div>}
+      <ShareDialog game={share} open={!!share} onClose={() => setShare(null)} onChanged={reload} />
+    </div>
+  );
+}
+
+// ---------------- Giáo án ----------------
+function PlansTab({ lesson, plans, say, reload }: { lesson: Lesson; plans: LessonPlan[]; say: Say; reload: () => void }) {
+  const dup = async (p: LessonPlan) => {
+    const { id: _i, created_at: _c, updated_at: _u, ...rest } = p;
+    const { error } = await sb.from('lesson_plans').insert({ ...rest, title: p.title + ' (bản sao)' });
+    if (error) say('Không nhân bản được: ' + error.message, 'err'); else { say('Đã nhân bản giáo án.', 'ok'); reload(); }
+  };
+  const del = async (p: LessonPlan) => {
+    if (!confirm(`Xóa giáo án “${p.title}”?`)) return;
+    const { error } = await sb.from('lesson_plans').delete().eq('id', p.id);
+    if (error) say(error.message, 'err'); else reload();
+  };
+  return (
+    <div className="stack">
+      <div className="row"><Link className="btn" href={`/soan/bai/${lesson.id}/giao-an/moi`}><Icon name="plus" size={18} />Soạn giáo án mới</Link>
+        <span className="muted small">Mỗi giáo án gồm 5 bước Warm-up → Presentation → Practice → Production → Wrap-up, gắn được trò chơi vào từng bước.</span></div>
+      {!plans.length ? <p className="empty">Bài này chưa có giáo án. Bấm “Soạn giáo án mới” để bắt đầu từ mẫu 45 phút.</p> :
+        <div className="grid wide">{plans.map(p => {
+          const sum = p.steps.reduce((s, x) => s + (Number(x.minutes) || 0), 0);
+          return <div key={p.id} className="plan-card">
+            <div><h3>{p.title}</h3><span className="small muted">{p.class_name ? `Lớp ${p.class_name} · ` : ''}{sum} / {p.minutes} phút · {p.steps.filter(s => s.game_id).length} trò chơi</span></div>
+            <div className="plan-bar" aria-hidden="true">{p.steps.map((s, i) => <i key={i} className={`st-${s.stage}`} style={{ width: `${(Number(s.minutes) || 0) / Math.max(sum, 1) * 100}%`, background: 'var(--sc)' }} />)}</div>
+            <div className="row">
+              <Link className="btn small" href={`/day/${p.id}`}><Icon name="teach" size={16} />Dạy</Link>
+              <Link className="btn ghost small" href={`/soan/bai/${lesson.id}/giao-an/${p.id}`}><Icon name="edit" size={16} />Sửa</Link>
+              <Link className="btn ghost small" href={`/in/giao-an/${p.id}`}><Icon name="print" size={16} />In</Link>
+              <button className="btn ghost small" onClick={() => dup(p)}><Icon name="copy" size={16} />Nhân bản</button>
+              <button className="btn danger small" onClick={() => del(p)}>Xóa</button>
+            </div>
+          </div>;
+        })}</div>}
+      <div className="plan-legend">{STAGES.map(s => <span key={s.key} className={`st-${s.key}`}><i style={{ background: 'var(--sc)' }} />{s.name}</span>)}</div>
     </div>
   );
 }

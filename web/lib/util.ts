@@ -33,3 +33,16 @@ export function parseTable(text: string): string[][] {
 
 export const LETTERS = 'ABCD';
 export const letterToIndex = (s: string) => { const i = LETTERS.indexOf((s || '').trim().toUpperCase().charAt(0)); return i >= 0 ? i : null; };
+
+/** Bộ sinh số ngẫu nhiên có hạt giống (để đề in giữ nguyên khi đổi tùy chọn khác) */
+export function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+export function shuffleWith<T>(a: T[], r: () => number): T[] {
+  const b = a.slice();
+  for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+  return b;
+}
+/** Bỏ số câu trong phiếu gốc ở chỗ trống: "(29) ______" → "______" */
+export const plainBlank = (s: string) => (s || '').replace(/\(\d+\)\s*_{2,}/g, '______');

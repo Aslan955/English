@@ -5,6 +5,7 @@ import { useLoad } from '@/lib/useLoad';
 import type { Template } from '@/lib/types';
 import { TEMPLATES } from '@/game/registry';
 import { Loading, Msg } from '@/components/ui';
+import { GameBadge, Icon } from '@/components/Icon';
 
 const KIND: Record<string, string> = { mcq: 'trắc nghiệm', tf: 'đúng/sai', fill: 'điền từ', speak: 'thử thách nói' };
 
@@ -22,7 +23,7 @@ export default function TemplatesPage() {
       <div className="grid wide" style={{ marginTop: 18 }}>
         {data.map(t => (
           <article key={t.key} className="game-card">
-            <div className="row between"><h3>{t.name}</h3>{!TEMPLATES[t.key] && <span className="chip">Chưa cài</span>}</div>
+            <div className="head"><GameBadge tpl={t.key} /><div><h3>{t.name}</h3></div>{!TEMPLATES[t.key] && <span className="chip">Chưa cài</span>}</div>
             <p style={{ margin: 0 }}>{t.description}</p>
             <div className="row">
               <span className="chip">{t.teams_max ? (t.teams_min === t.teams_max ? `${t.teams_max} đội` : `${t.teams_min}–${t.teams_max} đội`) : 'Cả lớp'}</span>
@@ -30,7 +31,7 @@ export default function TemplatesPage() {
               <span className="chip">Tối thiểu {t.min_items}</span>
             </div>
             {t.default_rules.length > 0 && <ol className="small" style={{ margin: 0, paddingLeft: 20 }}>{t.default_rules.map((r, i) => <li key={i}>{r}</li>)}</ol>}
-            {TEMPLATES[t.key] && <div className="row"><Link className="btn" href={`/play/demo-${t.key}`}>Chơi thử</Link></div>}
+            {TEMPLATES[t.key] && <div className="row"><Link className="btn" href={`/play/demo-${t.key}`}><Icon name="play" size={16} />Chơi thử</Link><Link className="btn ghost" href={`/luyen/demo-${t.key}`}><Icon name="phone" size={16} />Tự luyện thử</Link></div>}
           </article>))}
       </div>
     </main>

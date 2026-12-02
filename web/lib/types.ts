@@ -12,6 +12,7 @@ export type Question = {
   id: number; lesson_id: string; position: number; kind: QKind; category: string; points: number; prompt: string;
   options: string[] | null; answer: number | null; answer_text: string | null; explanation: string | null;
   worksheet_no: number | null; passage_label: string | null; passage: string | null;
+  source?: 'manual' | 'ai'; status?: 'ready' | 'draft';
 };
 export type Template = {
   key: string; name: string; description: string; default_rules: string[]; content_source: 'questions' | 'vocab';
@@ -21,8 +22,23 @@ export type GameSettings = { time?: number; mode?: 'q' | 'm' | 'f'; teams?: numb
 export type ItemFilter = { kinds?: string[] };
 export type Game = {
   id: string; lesson_id: string; template_key: string; title: string; rules: string[]; settings: GameSettings;
-  item_filter: ItemFilter; players: string; duration: string; is_favorite: boolean; published: boolean;
+  item_filter: ItemFilter; players: string; duration: string; is_favorite: boolean; published: boolean; practice?: boolean;
 };
+export type Stage = 'warmup' | 'presentation' | 'practice' | 'production' | 'wrapup';
+export type PlanStep = { stage: Stage; minutes: number; activity: string; game_id: string | null; note: string };
+export type LessonPlan = {
+  id: string; lesson_id: string; title: string; class_name: string; minutes: number; objectives: string[];
+  steps: PlanStep[]; published: boolean; created_at?: string; updated_at?: string;
+};
+/** 5 bước của một tiết (mặc định 45 phút) */
+export const STAGES: { key: Stage; name: string; vi: string; minutes: number; hint: string }[] = [
+  { key: 'warmup', name: 'Warm-up', vi: 'Khởi động', minutes: 5, hint: 'Gợi hứng thú, ôn bài cũ' },
+  { key: 'presentation', name: 'Presentation', vi: 'Giới thiệu', minutes: 10, hint: 'Từ vựng, mẫu câu mới' },
+  { key: 'practice', name: 'Practice', vi: 'Luyện tập', minutes: 15, hint: 'Trò chơi, bài tập có kiểm soát' },
+  { key: 'production', name: 'Production', vi: 'Vận dụng', minutes: 10, hint: 'Học sinh tự làm, phiếu trắc nghiệm' },
+  { key: 'wrapup', name: 'Wrap-up', vi: 'Tổng kết', minutes: 5, hint: 'Chốt kiến thức, giao bài' },
+];
+export const stageOf = (k: string) => STAGES.find(s => s.key === k) || STAGES[0];
 export type TeamScore = { name: string; score: number };
 export type Session = {
   id: number; game_id: string | null; lesson_id: string | null; class_name: string | null;

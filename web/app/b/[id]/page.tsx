@@ -5,9 +5,12 @@ import { useParams } from 'next/navigation';
 import { sb, must, configured } from '@/lib/supabase';
 import { useLoad } from '@/lib/useLoad';
 import { fmtDate } from '@/lib/util';
-import type { Game, Grade, Lesson, Session, Template, Vocab } from '@/lib/types';
+import type { Game, Grade, Lesson, LessonPlan, Session, Template, Vocab } from '@/lib/types';
 import { Loading, Msg, NotConfigured, RulesDialog } from '@/components/ui';
 import { useSession } from '@/components/Auth';
+import { GameBadge, Icon } from '@/components/Icon';
+import { ShareDialog } from '@/components/Share';
+import { speak } from '@/game/core';
 
 export default function LessonPage() {
   const { id } = useParams<{ id: string }>();
@@ -15,71 +18,105 @@ export default function LessonPage() {
   const { data, error, reload } = useLoad(async () => {
     const lesson = await must(sb.from('lessons').select('*').eq('id', id).maybeSingle()) as Lesson | null;
     if (!lesson) return { missing: true as const };
-    const [grade, games, templates, vocab, qcount, sessions] = await Promise.all([
+    const [grade, games, templates, vocab, qcount, sessions, plans] = await Promise.all([
       lesson.grade_id ? must(sb.from('grades').select('*').eq('id', lesson.grade_id).maybeSingle()) : Promise.resolve(null),
       must(sb.from('games').select('*').eq('lesson_id', id).order('created_at')),
       must(sb.from('game_templates').select('*')),
       must(sb.from('vocab_items').select('*').eq('lesson_id', id).order('position').order('id')),
-      sb.from('questions').select('id', { count: 'exact', head: true }).eq('lesson_id', id),
+      sb.from('questions').select('id', { count: 'exact', head: true }).eq('lesson_id', id).neq('status', 'draft'),
       must(sb.from('game_sessions').select('*').eq('lesson_id', id).order('played_at', { ascending: false }).limit(5)),
+      sb.from('lesson_plans').select('*').eq('lesson_id', id).order('created_at').then(r => (r.error ? [] : r.data || [])),
     ]);
-    return { missing: false as const, lesson, grade: grade as Grade | null, games: games as Game[], templates: templates as Template[], vocab: vocab as Vocab[], nq: qcount.count || 0, sessions: sessions as Session[] };
+    return { missing: false as const, lesson, grade: grade as Grade | null, games: games as Game[], templates: templates as Template[], vocab: vocab as Vocab[], nq: qcount.count || 0, sessions: sessions as Session[], plans: plans as LessonPlan[] };
   }, [id]);
   const [rules, setRules] = useState<Game | null>(null);
+  const [share, setShare] = useState<Game | null>(null);
   const [showVocab, setShowVocab] = useState(false);
 
   if (!configured) return <main className="wrap page"><NotConfigured /></main>;
   if (error) return <main className="wrap page"><Msg text={error} kind="err" /></main>;
   if (!data) return <main className="wrap page"><Loading /></main>;
   if (data.missing) return <main className="wrap page"><p className="empty">Không tìm thấy bài học này. <Link href="/">Về trang chủ</Link></p></main>;
-  const { lesson, grade, games, templates, vocab, nq, sessions } = data;
+  const { lesson, grade, games, templates, vocab, nq, sessions, plans } = data;
   const tpl = (k: string) => templates.find(t => t.key === k);
   const toggleFav = async (g: Game) => { await sb.from('games').update({ is_favorite: !g.is_favorite }).eq('id', g.id); reload(); };
+  const shown = games.filter(g => g.published || session);
 
   return (
-    <main className="wrap page" style={{ ['--gc' as string]: grade?.color }}>
-      <div className="crumbs"><Link href="/">Trang chủ</Link><span>›</span>{grade && <><Link href={`/k/${grade.id}`}>{grade.name}</Link><span>›</span></>}<span>Unit {lesson.unit}</span></div>
-      <div className="row between" style={{ alignItems: 'flex-end', marginBottom: 6 }}>
-        <div>
-          <span className="chip g">{grade?.name} · Unit {lesson.unit}</span>
-          <h1 style={{ marginTop: 8 }}>{lesson.title}</h1>
-          <span className="muted">{vocab.length} từ vựng · {nq} câu hỏi{lesson.topic_tags?.length ? ' · chủ đề: ' + lesson.topic_tags.join(', ') : ''}</span>
-        </div>
-        {session && <Link className="btn ghost" href={`/soan/bai/${lesson.id}`}>Soạn bài này</Link>}
+    <main className="wrap page stack" style={{ ['--gc' as string]: grade?.color, gap: 28 }}>
+      <div>
+        <div className="crumbs"><Link href="/">Trang chủ</Link><span>›</span>{grade && <><Link href={`/k/${grade.id}`}>{grade.name}</Link><span>›</span></>}<span>Unit {lesson.unit}</span></div>
+        <header className="lesson-head">
+          <span className="chip g" style={{ justifySelf: 'start' }}>{grade?.name} · Unit {lesson.unit}</span>
+          <h1 style={{ margin: 0 }}>{lesson.title}</h1>
+          {lesson.summary && <p style={{ margin: 0, maxWidth: 760 }}>{lesson.summary}</p>}
+          <div className="meta">
+            <span><Icon name="book" size={18} />{vocab.length} từ vựng</span>
+            <span><Icon name="quiz" size={18} />{nq} câu trắc nghiệm</span>
+            <span><Icon name="play" size={18} />{shown.length} trò chơi</span>
+            {lesson.topic_tags?.length ? <span>Chủ đề: {lesson.topic_tags.join(', ')}</span> : null}
+          </div>
+          {session && <div className="actions">
+            {plans[0] && <Link className="btn" href={`/day/${plans[0].id}`}><Icon name="teach" size={18} />Dạy theo giáo án</Link>}
+            <Link className="btn ghost" href={`/soan/bai/${lesson.id}?tab=plans`}><Icon name="plan" size={18} />Giáo án</Link>
+            <Link className="btn ghost" href={`/in/phieu/${lesson.id}`}><Icon name="print" size={18} />In phiếu trắc nghiệm</Link>
+            <Link className="btn ghost" href={`/in/the/${lesson.id}`}><Icon name="flashcard" size={18} />In thẻ từ</Link>
+            <Link className="btn ghost" href={`/soan/bai/${lesson.id}`}><Icon name="edit" size={18} />Soạn bài này</Link>
+          </div>}
+        </header>
       </div>
-      {lesson.summary && <p style={{ maxWidth: 760 }}>{lesson.summary}</p>}
 
-      <h2 style={{ marginTop: 24 }}>Trò chơi</h2>
-      {!games.length ? <p className="empty">Bài này chưa có trò chơi.{session && <> <Link href={`/soan/bai/${lesson.id}/tro-choi/moi`}>Tạo trò chơi đầu tiên</Link></>}</p> :
+      <section>
+        <div className="sec-title"><h2>Trò chơi</h2></div>
+        {!shown.length ? <p className="empty">Bài này chưa có trò chơi.{session && <> <Link href={`/soan/bai/${lesson.id}/tro-choi/moi`}>Tạo trò chơi đầu tiên</Link></>}</p> :
+          <div className="grid wide">
+            {shown.map(g => (
+              <div key={g.id} className="game-card">
+                <div className="head">
+                  <GameBadge tpl={g.template_key} />
+                  <div><h3>{g.title}</h3><span className="small muted">{tpl(g.template_key)?.name || g.template_key}{!g.published && ' · đang ẩn'}</span></div>
+                  {session ? <button className="star" onClick={() => toggleFav(g)} aria-pressed={g.is_favorite} aria-label="Đánh dấu yêu thích">{g.is_favorite ? '★' : '☆'}</button>
+                    : g.is_favorite && <span className="star">★</span>}
+                </div>
+                <div className="row"><span className="chip">{g.players}</span><span className="chip">{g.duration}</span>{g.practice && <span className="chip ok">Có link tự luyện</span>}</div>
+                <div className="row">
+                  <Link className="btn" href={`/play/${g.id}`}><Icon name="play" size={16} />Chơi</Link>
+                  <button className="btn ghost" onClick={() => setRules(g)}>Luật chơi</button>
+                  {g.practice && !session && <Link className="btn ghost" href={`/luyen/${g.id}`}><Icon name="phone" size={16} />Tự luyện</Link>}
+                  {session && <button className="icon-btn" style={{ minHeight: 44, minWidth: 44 }} onClick={() => setShare(g)} aria-label={`Chia sẻ ${g.title}`} title="Chia sẻ để tự luyện"><Icon name="share" size={18} /></button>}
+                </div>
+              </div>))}
+          </div>}
+      </section>
+
+      {session && plans.length > 0 && <section>
+        <div className="sec-title"><h2>Giáo án</h2></div>
         <div className="grid wide">
-          {games.filter(g => g.published || session).map(g => (
-            <div key={g.id} className="game-card">
-              <div className="row between">
-                <span className="chip">{tpl(g.template_key)?.name || g.template_key}</span>
-                {session ? <button className="star" onClick={() => toggleFav(g)} aria-pressed={g.is_favorite} aria-label="Đánh dấu yêu thích">{g.is_favorite ? '★' : '☆'}</button>
-                  : g.is_favorite && <span className="star">★</span>}
-              </div>
-              <h3>{g.title}{!g.published && <span className="muted small"> (đang ẩn)</span>}</h3>
-              <span className="small muted">{g.players} · {g.duration}</span>
-              <div className="row"><Link className="btn" href={`/play/${g.id}`}>Chơi</Link><button className="btn ghost" onClick={() => setRules(g)}>Luật chơi</button></div>
-            </div>))}
-        </div>}
+          {plans.map(p => <div key={p.id} className="plan-card">
+            <div className="head row" style={{ gap: 12 }}><span className="gbadge" style={{ background: 'linear-gradient(150deg,#2f7cf2,#1d4fb0)' }}><Icon name="plan" size={22} /></span>
+              <div style={{ flex: 1 }}><h3>{p.title}</h3><span className="small muted">{p.class_name ? `Lớp ${p.class_name} · ` : ''}{p.minutes} phút · {p.steps.length} bước</span></div></div>
+            <div className="row"><Link className="btn" href={`/day/${p.id}`}><Icon name="teach" size={16} />Dạy</Link><Link className="btn ghost" href={`/in/giao-an/${p.id}`}><Icon name="print" size={16} />In</Link></div>
+          </div>)}
+        </div>
+      </section>}
 
-      {vocab.length > 0 && <section style={{ marginTop: 28 }}>
-        <div className="row between"><h2 style={{ margin: 0 }}>Từ vựng</h2><button className="btn ghost small" onClick={() => setShowVocab(v => !v)}>{showVocab ? 'Thu gọn' : `Xem ${vocab.length} từ`}</button></div>
-        {showVocab && <div className="scroll" style={{ marginTop: 12 }}><table className="t">
-          <thead><tr><th>Từ</th><th>Loại</th><th>Phiên âm</th><th>Nghĩa</th></tr></thead>
-          <tbody>{vocab.map(v => <tr key={v.id}><td><b>{v.word}</b></td><td>{v.pos}</td><td>{v.ipa}</td><td>{v.meaning_vi}</td></tr>)}</tbody>
+      {vocab.length > 0 && <section>
+        <div className="sec-title"><h2>Từ vựng</h2><button className="btn ghost small" onClick={() => setShowVocab(v => !v)}>{showVocab ? 'Thu gọn' : `Xem ${vocab.length} từ`}</button></div>
+        {showVocab && <div className="scroll"><table className="t">
+          <thead><tr><th /><th>Từ</th><th>Loại</th><th>Phiên âm</th><th>Nghĩa</th><th /></tr></thead>
+          <tbody>{vocab.map(v => <tr key={v.id}><td style={{ width: 52 }}>{v.image_url ? <img className="thumb" src={v.image_url} alt="" /> : null}</td><td><b>{v.word}</b></td><td>{v.pos}</td><td>{v.ipa}</td><td>{v.meaning_vi}</td>
+            <td><button className="icon-btn" onClick={() => speak(v.word, v.audio_url || undefined)} aria-label={`Nghe ${v.word}`}><Icon name="audio" size={18} /></button></td></tr>)}</tbody>
         </table></div>}
       </section>}
 
-      {sessions.length > 0 && <section style={{ marginTop: 28 }}>
-        <h2>Trận gần đây</h2>
+      {sessions.length > 0 && <section>
+        <div className="sec-title"><h2>Trận gần đây</h2></div>
         <div className="scroll"><table className="t"><thead><tr><th>Thời gian</th><th>Lớp</th><th>Trò chơi</th><th>Tỉ số</th></tr></thead>
           <tbody>{sessions.map(s => <tr key={s.id}><td>{fmtDate(s.played_at)}</td><td>{s.class_name || '—'}</td><td>{games.find(g => g.id === s.game_id)?.title || '—'}</td><td>{s.teams.map(t => `${t.name} ${t.score}`).join(' – ')}</td></tr>)}</tbody>
         </table></div>
       </section>}
       <RulesDialog game={rules} template={rules ? tpl(rules.template_key) : undefined} open={!!rules} onClose={() => setRules(null)} />
+      <ShareDialog game={share} open={!!share} onClose={() => setShare(null)} onChanged={reload} />
     </main>
   );
 }

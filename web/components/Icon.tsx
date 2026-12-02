@@ -1,0 +1,47 @@
+/** Bộ biểu tượng nét đơn (24×24), màu theo currentColor */
+const P: Record<string, React.ReactNode> = {
+  lixi: <><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M5 7l7 5 7-5" /><circle cx="12" cy="14" r="2" /></>,
+  flashcard: <><rect x="3" y="6" width="14" height="14" rx="2" /><path d="M7 6V4h14v14h-4" /></>,
+  quiz: <><path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 1-1 1.7V15" /><circle cx="12" cy="18.5" r=".6" fill="currentColor" /><circle cx="12" cy="12" r="9.5" /></>,
+  matching: <><rect x="3" y="4" width="7" height="6" rx="1.5" /><rect x="14" y="14" width="7" height="6" rx="1.5" /><path d="M10 7h4a3 3 0 0 1 3 3v4" /></>,
+  hangman: <><path d="M4 20h7M7 20V4h9v3" /><circle cx="16" cy="10" r="2.5" /><path d="M16 12.5V17M13.5 15h5" /></>,
+  wheel: <><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" /></>,
+  plan: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></>,
+  print: <><path d="M7 9V3h10v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" /></>,
+  share: <><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="18" cy="18" r="2.5" /><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6" /></>,
+  play: <path d="M7 4.5v15l12-7.5z" />,
+  teach: <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M12 16v4M8 20h8" /><path d="m10 8 4 2-4 2z" /></>,
+  ai: <><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /><path d="M12 7.5 13.4 10.6 16.5 12l-3.1 1.4L12 16.5l-1.4-3.1L7.5 12l3.1-1.4z" /></>,
+  image: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 17-5-5-9 8" /></>,
+  audio: <><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  check: <path d="m5 12 4.5 4.5L19 7" />,
+  edit: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></>,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
+  trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>,
+  phone: <><rect x="7" y="2.5" width="10" height="19" rx="2" /><path d="M11 18.5h2" /></>,
+  book: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 19a2 2 0 0 1 2-2h13" /></>,
+  sparkle: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />,
+  next: <path d="m9 5 7 7-7 7" />,
+  up: <path d="m5 15 7-7 7 7" />,
+  down: <path d="m5 9 7 7 7-7" />,
+  prev: <path d="m15 5-7 7 7 7" />,
+  pause: <path d="M8 5v14M16 5v14" />,
+  reset: <><path d="M4 12a8 8 0 1 0 2.5-5.8" /><path d="M4 4v4h4" /></>,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
+};
+
+export function Icon({ name, size = 20, label }: { name: string; size?: number; label?: string }) {
+  return (
+    <svg className="ico" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"
+      role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      {P[name] || P.book}
+    </svg>
+  );
+}
+
+/** Biểu tượng của từng mẫu trò chơi, đặt trong ô màu */
+export function GameBadge({ tpl }: { tpl: string }) {
+  return <span className={`gbadge t-${tpl}`}><Icon name={tpl} size={22} /></span>;
+}

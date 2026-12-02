@@ -11,7 +11,7 @@ export type QItem = {
   type: 'q'; id: string; kind: QKind; category: string; points: number; prompt: string; options: string[] | null;
   answer: number | null; answerText: string | null; explanation: string; passage: string | null; passageLabel: string | null; no: number | null;
 };
-export type VItem = { type: 'v'; id: string; word: string; pos: string; ipa: string; meaning: string; example: string; image: string };
+export type VItem = { type: 'v'; id: string; word: string; pos: string; ipa: string; meaning: string; example: string; image: string; audio?: string };
 export type Item = QItem | VItem;
 export type Team = TeamScore;
 /** count: số câu muốn chơi (0 = tất cả) */
@@ -133,9 +133,11 @@ const TEAM_NAMES = ['Đội Rồng', 'Đội Phượng', 'Đội Hổ', 'Đội 
 export type ShellProps = {
   def: TemplateDef; title: string; subtitle: string; rules: string[]; items: Item[];
   initial: Partial<Settings>; backHref: string; onSave?: (teams: Team[], className: string, tiles: number) => Promise<boolean>;
+  /** Dùng trong chế độ Dạy: nút quay lại giáo án thay cho link về bài học */
+  onExit?: () => void; backLabel?: string;
 };
 
-export function GameShell({ def, title, subtitle, rules, items, initial, backHref, onSave }: ShellProps) {
+export function GameShell({ def, title, subtitle, rules, items, initial, backHref, onSave, onExit, backLabel = 'Về bài học' }: ShellProps) {
   const [phase, setPhase] = useState<'setup' | 'play' | 'end'>('setup');
   const [nTeams, setNTeams] = useState(Math.max(def.teamsMin, Math.min(def.teamsMax, (initial.teams as number) || 2)));
   const [names, setNames] = useState(TEAM_NAMES);
@@ -210,7 +212,7 @@ export function GameShell({ def, title, subtitle, rules, items, initial, backHre
       <canvas id="cf" aria-hidden="true" />
       <header className="g-top">
         <div className="g-title">
-          <Link className="g-back" href={backHref}>← Về bài học</Link>
+          {onExit ? <button className="g-back" onClick={onExit}>← {backLabel}</button> : <Link className="g-back" href={backHref}>← {backLabel}</Link>}
           <h1>{title}</h1><p>{subtitle}</p>
         </div>
         {phase === 'play' && <div className="g-tools">
@@ -277,7 +279,7 @@ export function GameShell({ def, title, subtitle, rules, items, initial, backHre
           {teams.length > 0 && <div className="g-fin">{teams.map((t, i) => <span key={i} style={{ color: `var(--t${i})` }}>{t.name}<strong>{t.score}</strong></span>)}</div>}
           {saveMsg && <p className="muted">{saveMsg}</p>}
           <div className="row" style={{ justifyContent: 'center' }}>
-            <Link className="btn ghost" href={backHref}>Về bài học</Link>
+            {onExit ? <button className="btn ghost" onClick={onExit}>{backLabel}</button> : <Link className="btn ghost" href={backHref}>{backLabel}</Link>}
             <button className="btn" onClick={() => setPhase('setup')}>Chơi ván mới</button>
           </div>
         </div>
@@ -297,6 +299,8 @@ export function Passage({ q }: { q: QItem }) {
   const parts = q.passage.split(re);
   return <div className="g-psg"><small>Đoạn văn {q.passageLabel || ''}</small><p>{parts.map((p, i) => re.test(p) ? <mark key={i}>{p}</mark> : <span key={i}>{p}</span>)}</p></div>;
 }
-export const speak = (text: string) => {
+/** Đọc một từ: có file ghi âm thì phát file, không thì dùng giọng đọc của trình duyệt */
+export const speak = (text: string, audio?: string) => {
+  if (audio) { try { void new Audio(audio).play().catch(() => speak(text)); return; } catch { /* rơi xuống giọng đọc */ } }
   try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.9; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* trình duyệt không hỗ trợ */ }
 };
