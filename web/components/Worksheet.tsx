@@ -3,6 +3,10 @@ import { useMemo, useState } from 'react';
 import type { Question, Vocab } from '@/lib/types';
 import { speak } from '@/game/core';
 import { Icon } from './Icon';
+import { QuestionEditor, VocabEditor } from './Editors';
+
+/** Chế độ sửa ngay trên trang bài (chỉ giáo viên) */
+export type EditCtx = { lessonId: string; onSaved: (msg: string, kind?: 'ok' | 'err') => void };
 
 const LET = 'ABCD';
 
@@ -29,7 +33,10 @@ function family(pos: string | null) {
   return 'Other words & phrases';
 }
 
-export function VocabTable({ vocab }: { vocab: Vocab[] }) {
+export function VocabTable({ vocab, edit }: { vocab: Vocab[]; edit?: EditCtx }) {
+  const [open, setOpen] = useState<number | 'new' | null>(null);
+  const done = (m: string, k?: 'ok' | 'err') => { setOpen(null); edit?.onSaved(m, k); };
+  const nextPos = vocab.reduce((m, v) => Math.max(m, v.position), 0) + 1;
   const groups = useMemo(() => {
     const m = new Map<string, Vocab[]>();
     for (const v of vocab) { const f = family(v.pos); m.set(f, [...(m.get(f) || []), v]); }
@@ -37,31 +44,40 @@ export function VocabTable({ vocab }: { vocab: Vocab[] }) {
   }, [vocab]);
   let n = 0;
   return (
+    <>
     <div className="scroll">
-      <table className="ws-table">
+      <table className={'ws-table' + (edit ? ' editing' : '')}>
         <colgroup><col style={{ width: 56 }} /><col /><col style={{ width: 90 }} /><col /><col /></colgroup>
         <thead><tr><th>STT</th><th>Words</th><th>POS</th><th>IPA</th><th>Meaning</th></tr></thead>
         <tbody>
           {groups.map(([g, list]) => [
             <tr key={g} className="grp"><td colSpan={5}>{g}</td></tr>,
-            ...list.map(v => { n += 1; return (
-              <tr key={v.id}>
+            ...list.map(v => { n += 1; if (edit && open === v.id) return (
+              <tr key={v.id} className="ed-row"><td colSpan={5}><VocabEditor compact lessonId={edit.lessonId} v={v} position={v.position} onSaved={done} onCancel={() => setOpen(null)} /></td></tr>);
+              return (
+              <tr key={v.id} {...(edit ? { className: 'ed-click', onClick: () => setOpen(v.id), title: 'Bấm để sửa từ này' } : {})}>
                 <td className="c">{n}</td>
                 <td>
                   <span className="ws-word">
                     {v.image_url ? <img src={v.image_url} alt="" /> : null}
+                    {!v.image_url && v.emoji ? <span className="ws-emo">{v.emoji}</span> : null}
                     <b>{v.word}</b>
-                    <button className="ws-say" onClick={() => speak(v.word, v.audio_url || undefined)} aria-label={`Nghe ${v.word}`} title="Nghe đọc"><Icon name="audio" size={16} /></button>
+                    {v.video_url ? <span className="muted" title="Có video"><Icon name="play" size={14} /></span> : null}
+                    <button className="ws-say" onClick={e => { e.stopPropagation(); speak(v.word, v.audio_url || undefined); }} aria-label={`Nghe ${v.word}`} title="Nghe đọc"><Icon name="audio" size={16} /></button>
                   </span>
                 </td>
                 <td className="c">{v.pos}</td>
                 <td className="ipa">{v.ipa}</td>
-                <td>{v.meaning_vi}</td>
+                <td>{v.meaning_vi}{edit && <span className="ed-pen" aria-hidden="true"><Icon name="edit" size={16} /></span>}</td>
               </tr>); }),
           ])}
         </tbody>
       </table>
     </div>
+    {edit && (open === 'new'
+      ? <VocabEditor lessonId={edit.lessonId} v={null} position={nextPos} onSaved={done} onCancel={() => setOpen(null)} />
+      : <button className="btn ghost ed-add" onClick={() => setOpen('new')}><Icon name="plus" size={18} />Thêm từ</button>)}
+    </>
   );
 }
 
@@ -114,17 +130,24 @@ function cols(opts: string[]) {
   return m <= 16 ? 'c4' : m <= 34 ? 'c2' : 'c1';
 }
 
-export function Practice({ qs }: { qs: Question[] }) {
-  const [show, setShow] = useState(false);
+export function Practice({ qs, edit }: { qs: Question[]; edit?: EditCtx }) {
+  const [show0, setShow] = useState(false);
+  const [open, setOpen] = useState<number | 'new' | null>(null);
+  const show = show0 || !!edit;
+  const done = (m: string, k?: 'ok' | 'err') => { setOpen(null); edit?.onSaved(m, k); };
   const exercises = useMemo(() => buildExercises(qs.filter(q => q.kind === 'mcq' && q.options?.length === 4)), [qs]);
-  if (!exercises.length) return <p className="empty">Bài này chưa có câu hỏi trắc nghiệm.</p>;
+  const nextPos = qs.reduce((m, q) => Math.max(m, q.position), 0) + 1;
+  const adder = edit && (open === 'new'
+    ? <QuestionEditor lessonId={edit.lessonId} q={null} position={nextPos} onSaved={done} onCancel={() => setOpen(null)} />
+    : <button className="btn ghost ed-add" onClick={() => setOpen('new')}><Icon name="plus" size={18} />Thêm câu hỏi</button>);
+  if (!exercises.length) return <>{!edit && <p className="empty">Bài này chưa có câu hỏi trắc nghiệm.</p>}{adder}</>;
   return (
     <div className="ws-practice">
       <div className="ws-practice-head">
         <h2>Practice exercise</h2>
-        <button className={'btn small ' + (show ? 'good' : 'ghost')} onClick={() => setShow(v => !v)} aria-pressed={show}>
+        {!edit && <button className={'btn small ' + (show ? 'good' : 'ghost')} onClick={() => setShow(v => !v)} aria-pressed={show}>
           <Icon name={show ? 'check' : 'eye'} size={16} />{show ? 'Đang hiện đáp án' : 'Hiện đáp án'}
-        </button>
+        </button>}
       </div>
       {exercises.map((ex, ei) => {
         const kind = kindOf(ex.key);
@@ -133,9 +156,13 @@ export function Practice({ qs }: { qs: Question[] }) {
             <h3><span>Exercise {ei + 1}.</span> {TITLE[kind] || 'Choose the best answer A, B, C or D.'}</h3>
             {kind === 'read' && <p className="ws-passage">{passageOf(ex)}</p>}
             <ol className="ws-qs">
-              {ex.items.map((q, i) => (
-                <li key={q.id}>
-                  <p className="ws-q"><b>Question {i + 1}.</b> {q.prompt ? blanks(q.prompt) : null}</p>
+              {ex.items.map((q, i) => edit && open === q.id ? (
+                <li key={q.id} className="ed-li"><p className="ws-q"><b>Question {i + 1}.</b></p>
+                  <QuestionEditor lessonId={edit.lessonId} q={q} position={q.position} onSaved={done} onCancel={() => setOpen(null)} /></li>
+              ) : (
+                <li key={q.id} {...(edit ? { className: 'ed-click', onClick: () => setOpen(q.id), title: 'Bấm để sửa câu này' } : {})}>
+                  <p className="ws-q"><b>Question {i + 1}.</b> {q.prompt ? blanks(q.prompt) : kind === 'read' && edit ? <span className="muted">{q.passage}</span> : null}
+                    {edit && <span className="ed-pen" aria-hidden="true"><Icon name="edit" size={16} /></span>}</p>
                   <div className={'ws-opts ' + cols(q.options!)}>
                     {q.options!.map((o, k) => (
                       <span key={k} className={show && k === q.answer ? 'ok' : ''}>
@@ -150,6 +177,7 @@ export function Practice({ qs }: { qs: Question[] }) {
           </section>
         );
       })}
+      {adder}
     </div>
   );
 }

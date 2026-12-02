@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { sb, must, configured } from '@/lib/supabase';
@@ -10,7 +10,7 @@ import { Loading, Msg, NotConfigured, RulesDialog } from '@/components/ui';
 import { useSession } from '@/components/Auth';
 import { GameBadge, Icon } from '@/components/Icon';
 import { ShareDialog } from '@/components/Share';
-import { Practice, UnitBanner, VocabTable } from '@/components/Worksheet';
+import { Practice, UnitBanner, VocabTable, type EditCtx } from '@/components/Worksheet';
 
 export default function LessonPage() {
   const { id } = useParams<{ id: string }>();
@@ -31,6 +31,10 @@ export default function LessonPage() {
   }, [id]);
   const [rules, setRules] = useState<Game | null>(null);
   const [share, setShare] = useState<Game | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [toast, setToast] = useState<{ t: string; k: 'ok' | 'err' } | null>(null);
+  useEffect(() => { if (!toast) return; const h = setTimeout(() => setToast(null), 3500); return () => clearTimeout(h); }, [toast]);
+  useEffect(() => { if (!session) setEditing(false); }, [session]);
 
   if (!configured) return <main className="wrap page"><NotConfigured /></main>;
   if (error) return <main className="wrap page"><Msg text={error} kind="err" /></main>;
@@ -41,6 +45,7 @@ export default function LessonPage() {
   const tpl = (k: string) => templates.find(t => t.key === k);
   const toggleFav = async (g: Game) => { await sb.from('games').update({ is_favorite: !g.is_favorite }).eq('id', g.id); reload(); };
   const shown = games.filter(g => g.published || session);
+  const edit: EditCtx | undefined = session && editing ? { lessonId: lesson.id, onSaved: (t, k = 'ok') => { setToast({ t, k }); reload(); } } : undefined;
 
   return (
     <main className="wrap page stack" style={{ ['--gc' as string]: grade?.color, gap: 28 }}>
@@ -48,7 +53,7 @@ export default function LessonPage() {
         <div className="crumbs"><Link href="/">Trang chủ</Link><span>›</span>{grade && <><Link href={`/k/${grade.id}`}>{grade.name}</Link><span>›</span></>}<span>Unit {lesson.unit}</span></div>
         <header className="lesson-head ws-head">
           <UnitBanner unit={lesson.unit} title={lesson.title} />
-          {lesson.summary && <p style={{ margin: 0, maxWidth: 760 }}>{lesson.summary}</p>}
+          {edit ? <LessonInfoEditor lesson={lesson} onSaved={edit.onSaved} /> : lesson.summary && <p style={{ margin: 0, maxWidth: 760 }}>{lesson.summary}</p>}
           <div className="meta">
             <span className="chip g">{grade?.name} · Unit {lesson.unit}</span>
             <span><Icon name="book" size={18} />{vocab.length} từ vựng</span>
@@ -70,15 +75,19 @@ export default function LessonPage() {
         {nq > 0 && <a href="#bai-tap"><Icon name="quiz" size={16} />Bài tập</a>}
         <a href="#tro-choi"><Icon name="play" size={16} />Trò chơi</a>
         {session && plans.length > 0 && <a href="#giao-an"><Icon name="plan" size={16} />Giáo án</a>}
+        {session && <button className={'ws-edit' + (editing ? ' on' : '')} onClick={() => setEditing(e => !e)} aria-pressed={editing}>
+          <Icon name={editing ? 'check' : 'edit'} size={16} />{editing ? 'Xong' : 'Chỉnh sửa'}</button>}
       </nav>
+      {edit && <p className="ed-hint" role="status"><Icon name="edit" size={18} />Đang chỉnh sửa: bấm vào một từ hoặc một câu hỏi để sửa ngay; dùng nút “Thêm” ở cuối mỗi phần để thêm mới. Bấm “Xong” khi sửa xong.</p>}
+      {toast && <div className={'ed-toast ' + toast.k} role="status">{toast.t}</div>}
 
-      {vocab.length > 0 && <section id="tu-vung" className="ws-sec">
-        <div className="sec-title"><h2>Từ vựng</h2><span className="small muted">Bấm biểu tượng loa để nghe đọc</span></div>
-        <VocabTable vocab={vocab} />
+      {(vocab.length > 0 || edit) && <section id="tu-vung" className="ws-sec">
+        <div className="sec-title"><h2>Từ vựng</h2><span className="small muted">{edit ? 'Bấm vào một dòng để sửa từ đó' : 'Bấm biểu tượng loa để nghe đọc'}</span></div>
+        <VocabTable vocab={vocab} edit={edit} />
       </section>}
 
-      {nq > 0 && <section id="bai-tap" className="ws-sec">
-        <Practice qs={qs} />
+      {(nq > 0 || edit) && <section id="bai-tap" className="ws-sec">
+        <Practice qs={qs} edit={edit} />
       </section>}
 
       <section id="tro-choi" className="ws-sec">
@@ -124,5 +133,27 @@ export default function LessonPage() {
       <RulesDialog game={rules} template={rules ? tpl(rules.template_key) : undefined} open={!!rules} onClose={() => setRules(null)} />
       <ShareDialog game={share} open={!!share} onClose={() => setShare(null)} onChanged={reload} />
     </main>
+  );
+}
+
+/** Sửa tên bài, Unit và mô tả ngay trên trang bài */
+function LessonInfoEditor({ lesson, onSaved }: { lesson: Lesson; onSaved: EditCtx['onSaved'] }) {
+  const [f, setF] = useState({ unit: lesson.unit, title: lesson.title, summary: lesson.summary || '' });
+  const [busy, setBusy] = useState(false);
+  const dirty = f.unit !== lesson.unit || f.title !== lesson.title || f.summary !== (lesson.summary || '');
+  const save = async () => {
+    if (!f.title.trim()) { onSaved('Hãy nhập tên bài.', 'err'); return; }
+    setBusy(true);
+    const { error } = await sb.from('lessons').update({ unit: f.unit, title: f.title.trim(), summary: f.summary.trim(), updated_at: new Date().toISOString() }).eq('id', lesson.id);
+    setBusy(false);
+    onSaved(error ? 'Không lưu được: ' + error.message : 'Đã lưu tên bài.', error ? 'err' : 'ok');
+  };
+  return (
+    <form className="ed-card ed-info" onSubmit={e => { e.preventDefault(); save(); }}>
+      <label className="f">Unit<input className="in" type="number" min={1} max={20} value={f.unit} onChange={e => setF({ ...f, unit: +e.target.value })} /></label>
+      <label className="f">Tên bài<input className="in" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></label>
+      <label className="f">Mô tả ngắn<input className="in" value={f.summary} onChange={e => setF({ ...f, summary: e.target.value })} /></label>
+      <button className="btn" type="submit" disabled={busy || !dirty}>{busy ? 'Đang lưu…' : 'Lưu'}</button>
+    </form>
   );
 }

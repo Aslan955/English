@@ -9,7 +9,7 @@ import { CAT, KIND_LABEL, STAGES, type QKind, type Game, type Grade, type Lesson
 import { Loading, Msg } from '@/components/ui';
 import { GameBadge, Icon } from '@/components/Icon';
 import { ShareDialog } from '@/components/Share';
-import { MediaField } from '@/components/Media';
+import { VocabEditor } from '@/components/Editors';
 import { AiPanel } from '@/components/Ai';
 
 type Say = (t: string, k?: 'ok' | 'err') => void;
@@ -115,12 +115,8 @@ function InfoTab({ d, say, reload }: { d: D; say: Say; reload: () => void }) {
 }
 
 // ---------------- Từ vựng ----------------
-type VDraft = { word: string; pos: string; ipa: string; meaning_vi: string; example: string; image_url: string; audio_url: string };
-const vBlank: VDraft = { word: '', pos: '', ipa: '', meaning_vi: '', example: '', image_url: '', audio_url: '' };
-
 function VocabTab({ lessonId, vocab, say, reload }: { lessonId: string; vocab: Vocab[]; say: Say; reload: () => void }) {
   const [edit, setEdit] = useState<number | 'new' | null>(null);
-  const [f, setF] = useState<VDraft>(vBlank);
   const [paste, setPaste] = useState('');
   const [showPaste, setShowPaste] = useState(false);
   const next = () => (vocab.at(-1)?.position ?? 0) + 1;
@@ -129,13 +125,7 @@ function VocabTab({ lessonId, vocab, say, reload }: { lessonId: string; vocab: V
   const parsed = body.map(r => ({ word: r[0] || '', pos: r[1] || '', ipa: r[2] || '', meaning_vi: r[3] || '', example: r[4] || '', err: !r[0] ? 'Thiếu từ' : !r[3] ? 'Thiếu nghĩa' : '' }));
   const ok = parsed.filter(p => !p.err);
 
-  const open = (v?: Vocab) => { setEdit(v ? v.id : 'new'); setF(v ? { word: v.word, pos: v.pos || '', ipa: v.ipa || '', meaning_vi: v.meaning_vi || '', example: v.example || '', image_url: v.image_url || '', audio_url: v.audio_url || '' } : vBlank); };
-  const save = async () => {
-    if (!f.word.trim()) { say('Hãy nhập từ.', 'err'); return; }
-    const row = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()]));
-    const { error } = edit === 'new' ? await sb.from('vocab_items').insert({ ...row, lesson_id: lessonId, position: next() }) : await sb.from('vocab_items').update(row).eq('id', edit!);
-    if (error) say('Không lưu được: ' + error.message, 'err'); else { say('Đã lưu từ vựng.', 'ok'); setEdit(null); reload(); }
-  };
+  const open = (v?: Vocab) => setEdit(v ? v.id : 'new');
   const del = async (v: Vocab) => { if (!confirm(`Xóa từ “${v.word}”?`)) return; const { error } = await sb.from('vocab_items').delete().eq('id', v.id); if (error) say(error.message, 'err'); else reload(); };
   const importRows = async () => {
     const start = next();
@@ -155,21 +145,11 @@ function VocabTab({ lessonId, vocab, say, reload }: { lessonId: string; vocab: V
           <div className="row"><button className="btn" disabled={!ok.length} onClick={importRows}>Lưu {ok.length} từ</button>{parsed.length > ok.length && <span className="muted">{parsed.length - ok.length} dòng lỗi sẽ bị bỏ qua</span>}</div>
         </>}
       </div>}
-      {edit !== null && <form className="card stack" onSubmit={e => { e.preventDefault(); save(); }}>
-        <div className="g4">
-          <label className="f">Từ<input className="in" value={f.word} onChange={e => setF({ ...f, word: e.target.value })} autoFocus /></label>
-          <label className="f">Loại từ<input className="in" value={f.pos} onChange={e => setF({ ...f, pos: e.target.value })} placeholder="n., v., adj." /></label>
-          <label className="f">Phiên âm<input className="in" value={f.ipa} onChange={e => setF({ ...f, ipa: e.target.value })} /></label>
-          <label className="f">Nghĩa<input className="in" value={f.meaning_vi} onChange={e => setF({ ...f, meaning_vi: e.target.value })} /></label>
-          <label className="f" style={{ gridColumn: 'span 2' }}>Câu ví dụ<input className="in" value={f.example} onChange={e => setF({ ...f, example: e.target.value })} /></label>
-          <div style={{ gridColumn: 'span 2' }}><MediaField kind="image" folder={`vocab/${lessonId}`} value={f.image_url} onChange={u => setF({ ...f, image_url: u })} /></div>
-          <div style={{ gridColumn: 'span 2' }}><MediaField kind="audio" folder={`vocab/${lessonId}`} value={f.audio_url} onChange={u => setF({ ...f, audio_url: u })} /></div>
-        </div>
-        <div className="row"><button className="btn" type="submit">Lưu</button><button className="btn ghost" type="button" onClick={() => setEdit(null)}>Hủy</button></div>
-      </form>}
+      {edit !== null && <VocabEditor key={String(edit)} lessonId={lessonId} v={edit === 'new' ? null : vocab.find(x => x.id === edit) || null} position={next()}
+        onSaved={m => { say(m, 'ok'); setEdit(null); reload(); }} onCancel={() => setEdit(null)} />}
       {!vocab.length ? <p className="empty">Chưa có từ vựng. Bấm “Dán từ Excel” để nhập nhanh cả bảng.</p> :
         <div className="scroll"><table className="t"><thead><tr><th>#</th><th>Ảnh</th><th>Từ</th><th>Loại</th><th>Phiên âm</th><th>Nghĩa</th><th>Ví dụ</th><th /></tr></thead>
-          <tbody>{vocab.map((v, i) => <tr key={v.id}><td className="n">{i + 1}</td><td>{v.image_url ? <img className="thumb" src={v.image_url} alt="" /> : <span className="muted small">—</span>}</td><td><b>{v.word}</b>{v.audio_url && <span className="muted"> <Icon name="audio" size={14} /></span>}</td><td>{v.pos}</td><td>{v.ipa}</td><td>{v.meaning_vi}</td><td className="trunc">{v.example}</td>
+          <tbody>{vocab.map((v, i) => <tr key={v.id}><td className="n">{i + 1}</td><td>{v.image_url ? <img className="thumb" src={v.image_url} alt="" /> : v.emoji ? <span style={{ fontSize: 26 }}>{v.emoji}</span> : <span className="muted small">—</span>}</td><td><b>{v.word}</b>{v.video_url && <span className="muted" title="Có video"> <Icon name="play" size={14} /></span>}{v.audio_url && <span className="muted"> <Icon name="audio" size={14} /></span>}</td><td>{v.pos}</td><td>{v.ipa}</td><td>{v.meaning_vi}</td><td className="trunc">{v.example}</td>
             <td className="row" style={{ flexWrap: 'nowrap' }}><button className="btn ghost small" onClick={() => open(v)}>Sửa</button><button className="btn danger small" onClick={() => del(v)}>Xóa</button></td></tr>)}</tbody></table></div>}
     </div>
   );
