@@ -22,7 +22,7 @@
 ## Biến môi trường cho Vercel (project app mới)
 
 - `NEXT_PUBLIC_SUPABASE_URL` = `https://pfmpbfqowpehbiufaghw.supabase.co`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` = Publishable key (Supabase → Project Settings → API Keys). Không dùng Secret key.
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` = Publishable key (Supabase → Project Settings → API Keys). Không dùng Secret key. Trên Vercel chọn kiểu **Config** (không phải Secret), rồi deploy lại để khóa được build vào code.
 - `ANTHROPIC_API_KEY` (không bắt buộc) = khóa Claude API để bật “AI gợi ý câu hỏi”. Không có thì nút AI báo chưa bật.
 - `ANTHROPIC_MODEL` (không bắt buộc) = tên model Claude muốn dùng; mặc định `claude-sonnet-4-5`.
 
