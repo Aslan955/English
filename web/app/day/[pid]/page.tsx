@@ -8,6 +8,7 @@ import { loadGame, saveSession, type LoadedGame } from '@/lib/gameData';
 import { stageOf, type Grade, type Lesson, type LessonPlan } from '@/lib/types';
 import { GameShell, SND } from '@/game/core';
 import { TEMPLATES } from '@/game/registry';
+import { CookGame } from '@/game/cook/CookGame';
 import { GameBadge, Icon } from '@/components/Icon';
 import { NotConfigured } from '@/components/ui';
 
@@ -73,6 +74,8 @@ export default function TeachPage() {
   // Đang mở trò chơi trong một bước
   if (game && games[game]) {
     const g = games[game]; const def = TEMPLATES[g.key];
+    if (g.key === 'cook') return <CookGame title={g.title} subtitle={g.subtitle} items={g.items} back={back} backLabel="Về giáo án" onExit={() => setGame(null)}
+      storeKey={'ck-' + (lesson?.id || '')} onSave={g.game ? (t, c, n) => { void saveSession(g.game!, t, c || plan.class_name || '', n); } : undefined} />;
     if (def) return <GameShell def={def} title={g.title} subtitle={g.subtitle} rules={g.rules} items={g.items} initial={g.settings} backHref={back}
       onExit={() => setGame(null)} backLabel="Về giáo án" onSave={g.game ? (t, c, n) => saveSession(g.game!, t, c || plan.class_name, n) : undefined} />;
   }

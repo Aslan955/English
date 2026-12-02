@@ -124,6 +124,7 @@ input[type=color] { width: 56px; height: 44px; border: 1px solid var(--line); bo
 .gbadge.t-lixi { background: linear-gradient(150deg, #ef3b36, #a3111b); }
 .gbadge.t-flashcard { background: linear-gradient(150deg, #2f7cf2, #1d4fb0); }
 .gbadge.t-quiz { background: linear-gradient(150deg, #8b5cf6, #5b2fc4); }
+.gbadge.t-cook { background: linear-gradient(150deg, #0E5A52, #0A4640); }
 .gbadge.t-html { background: linear-gradient(150deg, #f59e0b, #c2410c); }
 .gbadge.t-matching { background: linear-gradient(150deg, #16a37a, #0b6e52); }
 .gbadge.t-hangman { background: linear-gradient(150deg, #f59e0b, #c26a05); }

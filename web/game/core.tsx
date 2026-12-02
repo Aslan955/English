@@ -11,7 +11,7 @@ export type QItem = {
   type: 'q'; id: string; kind: QKind; category: string; points: number; prompt: string; options: string[] | null;
   answer: number | null; answerText: string | null; explanation: string; passage: string | null; passageLabel: string | null; no: number | null;
 };
-export type VItem = { type: 'v'; id: string; word: string; pos: string; ipa: string; meaning: string; example: string; image: string; audio?: string };
+export type VItem = { type: 'v'; id: string; word: string; pos: string; ipa: string; meaning: string; example: string; image: string; audio?: string; video?: string; emoji?: string };
 export type Item = QItem | VItem;
 export type Team = TeamScore;
 /** count: số câu muốn chơi (0 = tất cả) */

@@ -5,6 +5,7 @@ import { useLoad } from '@/lib/useLoad';
 import { loadGame, saveSession } from '@/lib/gameData';
 import { GameShell } from '@/game/core';
 import { TEMPLATES } from '@/game/registry';
+import { CookGame } from '@/game/cook/CookGame';
 
 export default function PlayPage() {
   const { id } = useParams<{ id: string }>();
@@ -13,6 +14,9 @@ export default function PlayPage() {
   if (error || data?.error) return <main className="wrap page"><p className="empty">{error || data?.error} <Link href="/">Về trang chủ</Link></p></main>;
   if (!data) return <main className="wrap page"><p className="muted">Đang tải trò chơi…</p></main>;
   if (data.key === 'html' || data.settings.url) return <HtmlGame url={data.settings.url || ''} title={data.title} back={data.back} />;
+  const game0 = data.game;
+  if (data.key === 'cook') return <CookGame title={data.title} subtitle={data.subtitle} items={data.items} back={data.back} storeKey={'ck-' + (game0?.lesson_id || data.key)}
+    onSave={game0 ? (teams, cls, tiles) => { void saveSession(game0, teams, cls, tiles); } : undefined} />;
   const def = TEMPLATES[data.key];
   if (!def) return <main className="wrap page"><p className="empty">Template “{data.key}” chưa được cài trong app.</p></main>;
   const game = data.game;

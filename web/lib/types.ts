@@ -5,7 +5,7 @@ export type Lesson = {
 };
 export type Vocab = {
   id: number; lesson_id: string; position: number; word: string; pos: string | null; ipa: string | null;
-  meaning_vi: string | null; example: string | null; image_url: string | null; audio_url: string | null;
+  meaning_vi: string | null; example: string | null; image_url: string | null; audio_url: string | null; video_url?: string | null; emoji?: string | null;
 };
 export type QKind = 'mcq' | 'tf' | 'fill' | 'speak';
 export type Question = {

@@ -6,6 +6,7 @@ const P: Record<string, React.ReactNode> = {
   matching: <><rect x="3" y="4" width="7" height="6" rx="1.5" /><rect x="14" y="14" width="7" height="6" rx="1.5" /><path d="M10 7h4a3 3 0 0 1 3 3v4" /></>,
   hangman: <><path d="M4 20h7M7 20V4h9v3" /><circle cx="16" cy="10" r="2.5" /><path d="M16 12.5V17M13.5 15h5" /></>,
   wheel: <><circle cx="12" cy="12" r="9" /><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" /></>,
+  cook: <><path d="M4 11h16v2a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z" /><path d="M2 11h20" /><path d="M9 4c0 1.5 1 1.5 1 3M13 4c0 1.5 1 1.5 1 3" /></>,
   html: <><path d="M6 13h12v5a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" /><path d="M7.5 13a3.5 3.5 0 1 1 2.2-6.2 3.5 3.5 0 0 1 4.6 0A3.5 3.5 0 1 1 16.5 13" /></>,
   plan: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8h8M8 12h8M8 16h5" /></>,
   print: <><path d="M7 9V3h10v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M7 14h10v7H7z" /></>,
