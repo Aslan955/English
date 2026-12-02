@@ -358,3 +358,61 @@ dialog.dlg::backdrop { background: rgba(30, 0, 4, .55); backdrop-filter: blur(2p
   .login-side ul { display: none; }
   .login-form { padding: 28px 22px 24px; }
 }
+
+/* Trang bài học kiểu phiếu học (theo mẫu Vocabulary Practice) */
+.ws-head { --ws-navy: light-dark(#2b2a6e, #c9c8ff); --ws-pink: light-dark(#fbe1ee, #3a1f2c); --ws-rose: #e0577b; }
+.ws-banner { display: flex; align-items: center; gap: 0; margin: 4px 0 2px; }
+.ws-badge { position: relative; z-index: 1; flex: none; width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 30% 25%, #ffb36b, var(--orange) 45%, var(--red) 100%); box-shadow: 0 10px 22px -10px rgba(163, 17, 27, .8), inset 0 0 0 5px rgba(255, 255, 255, .25); margin-right: -26px; }
+.ws-pills { display: grid; gap: 8px; flex: 1; max-width: 720px; }
+.ws-pill { font: 800 clamp(20px, 3.2vw, 34px)/1.15 'Baloo 2', system-ui, sans-serif; text-transform: uppercase; letter-spacing: .02em; padding: 8px 22px 6px 44px; border-radius: 12px; }
+.ws-pill.top { background: var(--ws-pink); color: var(--ws-navy); justify-self: stretch; text-align: center; }
+.ws-pill.bottom { background: var(--ws-rose); color: #fff; justify-self: start; min-width: 78%; font-size: clamp(18px, 2.6vw, 28px); box-shadow: 0 8px 18px -12px rgba(160, 30, 70, .9); }
+.ws-nav { position: sticky; top: 64px; z-index: 5; display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 0; margin: -14px 0 -14px; background: linear-gradient(var(--bg) 75%, transparent); }
+.ws-nav a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 99px; background: var(--bg2); border: 1.5px solid var(--line); font-weight: 700; font-size: 14px; text-decoration: none; }
+.ws-nav a:hover { border-color: var(--red); color: var(--red); }
+.ws-sec { scroll-margin-top: 130px; }
+
+table.ws-table { width: 100%; border-collapse: collapse; font-size: 15px; background: var(--bg2); }
+.ws-table th, .ws-table td { border: 1px solid light-dark(#d9cfc4, #4a2e33); padding: 7px 10px; vertical-align: top; text-align: left; }
+.ws-table thead th { background: light-dark(#fbe1ee, #3a1f2c); color: light-dark(#2b2a6e, #e3e2ff); font-weight: 800; text-align: center; font-size: 14px; letter-spacing: .02em; }
+.ws-table td.c { text-align: center; color: var(--soft); white-space: nowrap; }
+.ws-table td.ipa { font-family: 'Charis SIL', 'Doulos SIL', 'Segoe UI', system-ui, sans-serif; color: light-dark(#4b3f86, #c9c3ff); white-space: nowrap; }
+.ws-table tr.grp td { text-align: center; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 13px; background: light-dark(#fff6ea, #2a1517); color: var(--red); }
+.ws-table tbody tr:not(.grp):hover td { background: light-dark(#fffaf3, #24120f); }
+.ws-word { display: inline-flex; align-items: center; gap: 8px; }
+.ws-word img { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
+.ws-say { width: 30px; height: 30px; display: inline-grid; place-items: center; border-radius: 8px; border: 0; background: transparent; color: var(--soft); cursor: pointer; }
+.ws-say:hover { background: var(--bg3); color: var(--red); }
+
+.ws-practice { background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 22px clamp(16px, 3vw, 32px) 28px; }
+.ws-practice-head { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; position: relative; margin-bottom: 6px; }
+.ws-practice-head h2 { margin: 0; text-transform: uppercase; letter-spacing: .04em; font-size: clamp(22px, 2.6vw, 28px); }
+@media (min-width: 760px) { .ws-practice-head .btn { position: absolute; right: 0; } }
+.ws-ex { padding-top: 18px; margin-top: 18px; border-top: 1px dashed var(--line); }
+.ws-ex:first-of-type { border-top: 0; margin-top: 6px; }
+.ws-ex h3 { font: 700 16px/1.45 'Be Vietnam Pro', system-ui, sans-serif; margin: 0 0 10px; }
+.ws-ex h3 span { color: var(--red); }
+.ws-passage { margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; background: light-dark(#fffaf3, #24120f); border-left: 4px solid var(--gold); line-height: 1.75; text-align: justify; }
+.ws-gap, .ws-blank { font-weight: 700; color: var(--red); white-space: nowrap; }
+.ws-qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ws-q { margin: 0 0 4px; }
+.ws-opts { display: grid; gap: 4px 16px; padding-left: 92px; }
+.ws-opts.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ws-opts.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ws-opts.c1 { grid-template-columns: minmax(0, 1fr); }
+.ws-opts span { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; margin-left: -8px; border-radius: 8px; width: fit-content; }
+.ws-opts span b { color: var(--soft); }
+.ws-opts span.ok { background: light-dark(#e3f4ea, #12301f); color: var(--good); font-weight: 700; }
+.ws-opts span.ok b { color: var(--good); }
+.ws-exp { margin: 4px 0 0 92px; font-size: 14px; color: var(--soft); }
+@media (max-width: 700px) {
+  .ws-badge { width: 64px; height: 64px; margin-right: -18px; }
+  .ws-badge .ico { width: 28px; height: 28px; }
+  .ws-pill { padding: 6px 12px 4px 26px; }
+  .ws-pill.bottom { min-width: 0; }
+  .ws-opts, .ws-exp { padding-left: 0; margin-left: 0; }
+  .ws-opts.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ws-opts.c2 { grid-template-columns: minmax(0, 1fr); }
+  .ws-opts span { margin-left: 0; }
+  .ws-nav { position: static; margin: -14px 0 -10px; background: none; }
+}

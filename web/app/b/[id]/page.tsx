@@ -5,12 +5,12 @@ import { useParams } from 'next/navigation';
 import { sb, must, configured } from '@/lib/supabase';
 import { useLoad } from '@/lib/useLoad';
 import { fmtDate } from '@/lib/util';
-import type { Game, Grade, Lesson, LessonPlan, Session, Template, Vocab } from '@/lib/types';
+import type { Game, Grade, Lesson, LessonPlan, Question, Session, Template, Vocab } from '@/lib/types';
 import { Loading, Msg, NotConfigured, RulesDialog } from '@/components/ui';
 import { useSession } from '@/components/Auth';
 import { GameBadge, Icon } from '@/components/Icon';
 import { ShareDialog } from '@/components/Share';
-import { speak } from '@/game/core';
+import { Practice, UnitBanner, VocabTable } from '@/components/Worksheet';
 
 export default function LessonPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,21 +23,21 @@ export default function LessonPage() {
       must(sb.from('games').select('*').eq('lesson_id', id).order('created_at')),
       must(sb.from('game_templates').select('*')),
       must(sb.from('vocab_items').select('*').eq('lesson_id', id).order('position').order('id')),
-      sb.from('questions').select('id', { count: 'exact', head: true }).eq('lesson_id', id).neq('status', 'draft'),
+      must(sb.from('questions').select('*').eq('lesson_id', id).neq('status', 'draft').order('position')),
       must(sb.from('game_sessions').select('*').eq('lesson_id', id).order('played_at', { ascending: false }).limit(5)),
       sb.from('lesson_plans').select('*').eq('lesson_id', id).order('created_at').then(r => (r.error ? [] : r.data || [])),
     ]);
-    return { missing: false as const, lesson, grade: grade as Grade | null, games: games as Game[], templates: templates as Template[], vocab: vocab as Vocab[], nq: qcount.count || 0, sessions: sessions as Session[], plans: plans as LessonPlan[] };
+    return { missing: false as const, lesson, grade: grade as Grade | null, games: games as Game[], templates: templates as Template[], vocab: vocab as Vocab[], qs: qcount as Question[], sessions: sessions as Session[], plans: plans as LessonPlan[] };
   }, [id]);
   const [rules, setRules] = useState<Game | null>(null);
   const [share, setShare] = useState<Game | null>(null);
-  const [showVocab, setShowVocab] = useState(false);
 
   if (!configured) return <main className="wrap page"><NotConfigured /></main>;
   if (error) return <main className="wrap page"><Msg text={error} kind="err" /></main>;
   if (!data) return <main className="wrap page"><Loading /></main>;
   if (data.missing) return <main className="wrap page"><p className="empty">Không tìm thấy bài học này. <Link href="/">Về trang chủ</Link></p></main>;
-  const { lesson, grade, games, templates, vocab, nq, sessions, plans } = data;
+  const { lesson, grade, games, templates, vocab, qs, sessions, plans } = data;
+  const nq = qs.filter(q => q.kind === 'mcq').length;
   const tpl = (k: string) => templates.find(t => t.key === k);
   const toggleFav = async (g: Game) => { await sb.from('games').update({ is_favorite: !g.is_favorite }).eq('id', g.id); reload(); };
   const shown = games.filter(g => g.published || session);
@@ -46,11 +46,11 @@ export default function LessonPage() {
     <main className="wrap page stack" style={{ ['--gc' as string]: grade?.color, gap: 28 }}>
       <div>
         <div className="crumbs"><Link href="/">Trang chủ</Link><span>›</span>{grade && <><Link href={`/k/${grade.id}`}>{grade.name}</Link><span>›</span></>}<span>Unit {lesson.unit}</span></div>
-        <header className="lesson-head">
-          <span className="chip g" style={{ justifySelf: 'start' }}>{grade?.name} · Unit {lesson.unit}</span>
-          <h1 style={{ margin: 0 }}>{lesson.title}</h1>
+        <header className="lesson-head ws-head">
+          <UnitBanner unit={lesson.unit} title={lesson.title} />
           {lesson.summary && <p style={{ margin: 0, maxWidth: 760 }}>{lesson.summary}</p>}
           <div className="meta">
+            <span className="chip g">{grade?.name} · Unit {lesson.unit}</span>
             <span><Icon name="book" size={18} />{vocab.length} từ vựng</span>
             <span><Icon name="quiz" size={18} />{nq} câu trắc nghiệm</span>
             <span><Icon name="play" size={18} />{shown.length} trò chơi</span>
@@ -65,8 +65,23 @@ export default function LessonPage() {
           </div>}
         </header>
       </div>
+      <nav className="ws-nav" aria-label="Mục trong bài">
+        {vocab.length > 0 && <a href="#tu-vung"><Icon name="book" size={16} />Từ vựng</a>}
+        {nq > 0 && <a href="#bai-tap"><Icon name="quiz" size={16} />Bài tập</a>}
+        <a href="#tro-choi"><Icon name="play" size={16} />Trò chơi</a>
+        {session && plans.length > 0 && <a href="#giao-an"><Icon name="plan" size={16} />Giáo án</a>}
+      </nav>
 
-      <section>
+      {vocab.length > 0 && <section id="tu-vung" className="ws-sec">
+        <div className="sec-title"><h2>Từ vựng</h2><span className="small muted">Bấm biểu tượng loa để nghe đọc</span></div>
+        <VocabTable vocab={vocab} />
+      </section>}
+
+      {nq > 0 && <section id="bai-tap" className="ws-sec">
+        <Practice qs={qs} />
+      </section>}
+
+      <section id="tro-choi" className="ws-sec">
         <div className="sec-title"><h2>Trò chơi</h2></div>
         {!shown.length ? <p className="empty">Bài này chưa có trò chơi.{session && <> <Link href={`/soan/bai/${lesson.id}/tro-choi/moi`}>Tạo trò chơi đầu tiên</Link></>}</p> :
           <div className="grid wide">
@@ -89,7 +104,7 @@ export default function LessonPage() {
           </div>}
       </section>
 
-      {session && plans.length > 0 && <section>
+      {session && plans.length > 0 && <section id="giao-an" className="ws-sec">
         <div className="sec-title"><h2>Giáo án</h2></div>
         <div className="grid wide">
           {plans.map(p => <div key={p.id} className="plan-card">
@@ -98,15 +113,6 @@ export default function LessonPage() {
             <div className="row"><Link className="btn" href={`/day/${p.id}`}><Icon name="teach" size={16} />Dạy</Link><Link className="btn ghost" href={`/in/giao-an/${p.id}`}><Icon name="print" size={16} />In</Link></div>
           </div>)}
         </div>
-      </section>}
-
-      {vocab.length > 0 && <section>
-        <div className="sec-title"><h2>Từ vựng</h2><button className="btn ghost small" onClick={() => setShowVocab(v => !v)}>{showVocab ? 'Thu gọn' : `Xem ${vocab.length} từ`}</button></div>
-        {showVocab && <div className="scroll"><table className="t">
-          <thead><tr><th /><th>Từ</th><th>Loại</th><th>Phiên âm</th><th>Nghĩa</th><th /></tr></thead>
-          <tbody>{vocab.map(v => <tr key={v.id}><td style={{ width: 52 }}>{v.image_url ? <img className="thumb" src={v.image_url} alt="" /> : null}</td><td><b>{v.word}</b></td><td>{v.pos}</td><td>{v.ipa}</td><td>{v.meaning_vi}</td>
-            <td><button className="icon-btn" onClick={() => speak(v.word, v.audio_url || undefined)} aria-label={`Nghe ${v.word}`}><Icon name="audio" size={18} /></button></td></tr>)}</tbody>
-        </table></div>}
       </section>}
 
       {sessions.length > 0 && <section>
