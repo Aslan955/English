@@ -18,21 +18,35 @@ export default function TemplatesPage() {
   if (!data) return <main className="wrap page"><Loading /></main>;
   return (
     <main className="wrap page">
-      <h1>Mẫu trò chơi</h1>
-      <p className="muted" style={{ maxWidth: 720 }}>Mỗi mẫu là một kiểu trò chơi với luật riêng. Khi soạn bài, chọn mẫu rồi lấy từ vựng hoặc câu hỏi của bài để tạo trò chơi. Bấm “Chơi thử” để xem với dữ liệu mẫu.</p>
-      <div className="grid wide" style={{ marginTop: 18 }}>
-        {data.map(t => (
-          <article key={t.key} className="game-card">
-            <div className="head"><GameBadge tpl={t.key} /><div><h3>{t.name}</h3></div>{!TEMPLATES[t.key] && <span className="chip">Chưa cài</span>}</div>
-            <p style={{ margin: 0 }}>{t.description}</p>
-            <div className="row">
-              <span className="chip">{t.teams_max ? (t.teams_min === t.teams_max ? `${t.teams_max} đội` : `${t.teams_min}–${t.teams_max} đội`) : 'Cả lớp'}</span>
-              <span className="chip">{t.content_source === 'vocab' ? 'Từ vựng' : 'Câu hỏi: ' + t.content_kinds.map(k => KIND[k] || k).join(', ')}</span>
-              <span className="chip">Tối thiểu {t.min_items}</span>
-            </div>
-            {t.default_rules.length > 0 && <ol className="small" style={{ margin: 0, paddingLeft: 20 }}>{t.default_rules.map((r, i) => <li key={i}>{r}</li>)}</ol>}
-            {TEMPLATES[t.key] && <div className="row"><Link className="btn" href={`/play/demo-${t.key}`}><Icon name="play" size={16} />Chơi thử</Link><Link className="btn ghost" href={`/luyen/demo-${t.key}`}><Icon name="phone" size={16} />Tự luyện thử</Link></div>}
-          </article>))}
+      <p className="eyebrow">Thư viện</p>
+      <h1>Mẫu <em>trò chơi</em></h1>
+      <p className="muted" style={{ maxWidth: 720, margin: '6px 0 0' }}>Mỗi mẫu là một kiểu trò chơi với luật riêng. Khi soạn bài, chọn mẫu rồi lấy từ vựng hoặc câu hỏi của bài để tạo trò chơi. Bấm “Chơi thử” để xem với dữ liệu mẫu.</p>
+      <div className="tpl-grid">
+        {data.map(t => {
+          const teams = t.teams_max ? (t.teams_min === t.teams_max ? `${t.teams_max} đội` : `${t.teams_min}–${t.teams_max} đội`) : 'Cả lớp';
+          const src = t.content_source === 'vocab' ? 'Từ vựng' : 'Trắc nghiệm A–D';
+          return (
+            <article key={t.key} className={`tpl-card t-${t.key}`}>
+              <div className="tpl-top">
+                <GameBadge tpl={t.key} />
+                <div className="tpl-name"><h3>{t.name}</h3>{!TEMPLATES[t.key] && <span className="chip">Chưa cài</span>}</div>
+              </div>
+              <p className="tpl-desc">{t.description}</p>
+              <ul className="tpl-meta" aria-label="Thông tin mẫu">
+                <li><Icon name="user" size={15} />{teams}</li>
+                <li><Icon name={t.content_source === 'vocab' ? 'book' : 'quiz'} size={15} />{src}</li>
+                <li><Icon name="check" size={15} />Tối thiểu {t.min_items}</li>
+              </ul>
+              {t.default_rules.length > 0 && <details className="tpl-rules">
+                <summary>Luật chơi <span>({t.default_rules.length})</span></summary>
+                <ol>{t.default_rules.map((r, i) => <li key={i}>{r}</li>)}</ol>
+              </details>}
+              {TEMPLATES[t.key] && <div className="tpl-acts">
+                <Link className="btn" href={`/play/demo-${t.key}`}><Icon name="play" size={16} />Chơi thử</Link>
+                <Link className="btn ghost" href={`/luyen/demo-${t.key}`}><Icon name="phone" size={16} />Tự luyện</Link>
+              </div>}
+            </article>);
+        })}
       </div>
     </main>
   );
