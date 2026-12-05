@@ -7,6 +7,7 @@ import { fold, fmtDate } from '@/lib/util';
 import type { Game, Grade, Lesson, Session, Template } from '@/lib/types';
 import { Loading, Msg, NotConfigured, RulesDialog } from '@/components/ui';
 import { GameBadge, Icon } from '@/components/Icon';
+import { HeroArt } from '@/components/HeroArt';
 
 type Data = { grades: Grade[]; lessons: Lesson[]; games: Game[]; templates: Template[]; sessions: Session[] };
 
@@ -52,15 +53,14 @@ export default function Home() {
   return (
     <main>
       <section className="hero">
+        <HeroArt />
         <div className="wrap">
-          <p className="eyebrow">English Arcade</p>
           <h1>Kho trò chơi <em>tiếng Anh</em></h1>
           <p>Chọn khối lớp → bài học → trò chơi, chiếu lên màn hình và chơi theo đội. Mọi câu hỏi đều là trắc nghiệm A–D.</p>
           <div className="search">
             <Icon name="sparkle" />
             <input className="in" type="search" aria-label="Tìm bài, chủ đề, từ vựng hoặc trò chơi" value={q} onChange={e => setQ(e.target.value)} placeholder="Tìm bài, chủ đề, từ vựng… ví dụ: Tet, Unit 5, longevity" />
           </div>
-          <div className="stats"><span><b>{lessons.length}</b>bài học</span><span><b>{games.length}</b>trò chơi</span><span><b>{templates.length}</b>kiểu trò chơi</span></div>
         </div>
       </section>
 

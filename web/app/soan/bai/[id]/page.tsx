@@ -11,9 +11,10 @@ import { GameBadge, Icon } from '@/components/Icon';
 import { ShareDialog } from '@/components/Share';
 import { VocabEditor } from '@/components/Editors';
 import { AiPanel } from '@/components/Ai';
+import { OwnerChip, loadNames, useMe } from '@/components/Auth';
 
 type Say = (t: string, k?: 'ok' | 'err') => void;
-type D = { lesson: Lesson; grades: Grade[]; vocab: Vocab[]; qs: Question[]; games: Game[]; templates: Template[]; plans: LessonPlan[] };
+type D = { lesson: Lesson; grades: Grade[]; vocab: Vocab[]; qs: Question[]; games: Game[]; templates: Template[]; plans: LessonPlan[]; names: Record<string, string> };
 type TabKey = 'info' | 'vocab' | 'q' | 'games' | 'plans';
 
 export default function LessonEditor() {
@@ -21,17 +22,19 @@ export default function LessonEditor() {
   const { data, error, reload } = useLoad<D | { missing: true }>(async () => {
     const lesson = await must(sb.from('lessons').select('*').eq('id', id).maybeSingle()) as Lesson | null;
     if (!lesson) return { missing: true };
-    const [grades, vocab, qs, games, templates, plans] = await Promise.all([
+    const [grades, vocab, qs, games, templates, plans, names] = await Promise.all([
       must(sb.from('grades').select('*').order('sort_order')),
       must(sb.from('vocab_items').select('*').eq('lesson_id', id).order('position').order('id')),
       must(sb.from('questions').select('*').eq('lesson_id', id).order('position').order('id')),
       must(sb.from('games').select('*').eq('lesson_id', id).order('created_at')),
       must(sb.from('game_templates').select('*').order('sort_order')),
       sb.from('lesson_plans').select('*').eq('lesson_id', id).order('created_at').then(r => (r.error ? [] : r.data || [])),
+      loadNames(),
     ]);
-    return { lesson, grades, vocab, qs, games, templates, plans } as D;
+    return { lesson, grades, vocab, qs, games, templates, plans, names } as D;
   }, [id]);
   const params = useSearchParams();
+  const me = useMe();
   const [tab, setTab] = useState<TabKey>('info');
   useEffect(() => { const t = params.get('tab'); if (t && ['info', 'vocab', 'q', 'games', 'plans'].includes(t)) setTab(t as TabKey); }, [params]);
   const [msg, setMsg] = useState<{ t: string; k?: 'ok' | 'err' }>({ t: '' });
@@ -39,7 +42,8 @@ export default function LessonEditor() {
   if (error) return <main className="wrap page"><Msg text={error} kind="err" /></main>;
   if (!data) return <main className="wrap page"><Loading /></main>;
   if ('missing' in data) return <main className="wrap page"><p className="empty">Không tìm thấy bài này. <Link href="/soan">Về trang soạn bài</Link></p></main>;
-  const { lesson, grades, vocab, qs, games, templates, plans } = data;
+  const { lesson, grades, vocab, qs, games, templates, plans, names } = data;
+  const canEdit = !!me?.canEdit(lesson.owner_id);
   const grade = grades.find(g => g.id === lesson.grade_id);
   const drafts = qs.filter(q => q.status === 'draft').length;
   const tabs = [['info', 'Thông tin', 'edit'], ['vocab', `Từ vựng (${vocab.length})`, 'book'], ['q', `Câu hỏi (${qs.length - drafts}${drafts ? ` + ${drafts} nháp` : ''})`, 'quiz'], ['games', `Trò chơi (${games.length})`, 'play'], ['plans', `Giáo án (${plans.length})`, 'plan']] as const;
@@ -47,22 +51,25 @@ export default function LessonEditor() {
   return (
     <main className="wrap page" style={{ ['--gc' as string]: grade?.color }}>
       <div className="crumbs"><Link href="/soan">Soạn bài</Link><span>›</span><span>{grade?.name}</span></div>
-      <div className="row between" style={{ alignItems: 'flex-start' }}><h1>Unit {lesson.unit}: {lesson.title}</h1>
+      <div className="row between" style={{ alignItems: 'flex-start' }}><div className="stack" style={{ gap: 6 }}><h1 style={{ margin: 0 }}>Unit {lesson.unit}: {lesson.title}</h1><div><OwnerChip owner={lesson.owner_id} names={names} /></div></div>
         <div className="actions">
           <Link className="btn ghost small" href={`/in/phieu/${lesson.id}`}><Icon name="print" size={16} />In phiếu</Link>
           <Link className="btn ghost small" href={`/in/the/${lesson.id}`}><Icon name="flashcard" size={16} />In thẻ từ</Link>
-          <Link className="btn ghost small" href={`/soan/nhap-word?bai=${lesson.id}`}><Icon name="plan" size={16} />Nhập thêm từ Word</Link>
+          {canEdit && <Link className="btn ghost small" href={`/soan/nhap-word?bai=${lesson.id}`}><Icon name="plan" size={16} />Nhập thêm từ Word</Link>}
           <Link className="btn ghost small" href={`/b/${lesson.id}`}>Xem trang bài</Link>
         </div></div>
       <div className="tabs" role="tablist" style={{ marginTop: 12 }}>
         {tabs.map(([k, l, ic]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); say(''); }}><Icon name={ic} size={16} />{l}</button>)}
       </div>
       <Msg text={msg.t} kind={msg.k} />
+      {!canEdit && ['info', 'vocab', 'q'].includes(tab) && <p className="readonly-note"><Icon name="lock" size={18} />Bài này của {names[lesson.owner_id || ''] || 'giáo viên khác'} — thầy/cô chỉ xem được. Trò chơi và giáo án thì vẫn tạo được cho bài này.</p>}
+      <fieldset className="ro" disabled={!canEdit}>
       {tab === 'info' && <InfoTab d={data} say={say} reload={reload} />}
       {tab === 'vocab' && <VocabTab lessonId={lesson.id} vocab={vocab} say={say} reload={reload} />}
       {tab === 'q' && <QuestionTab lesson={lesson} gradeName={grade?.name || ''} vocab={vocab} qs={qs} say={say} reload={reload} />}
-      {tab === 'games' && <GamesTab lesson={lesson} games={games} templates={templates} say={say} reload={reload} />}
-      {tab === 'plans' && <PlansTab lesson={lesson} plans={plans} say={say} reload={reload} />}
+      </fieldset>
+      {tab === 'games' && <GamesTab lesson={lesson} games={games} templates={templates} names={names} say={say} reload={reload} />}
+      {tab === 'plans' && <PlansTab lesson={lesson} plans={plans} names={names} say={say} reload={reload} />}
     </main>
   );
 }
@@ -253,7 +260,8 @@ function QuestionTab({ lesson, gradeName, vocab, qs, say, reload }: { lesson: Le
 }
 
 // ---------------- Trò chơi của bài ----------------
-function GamesTab({ lesson, games, templates, say, reload }: { lesson: Lesson; games: Game[]; templates: Template[]; say: Say; reload: () => void }) {
+function GamesTab({ lesson, games, templates, names, say, reload }: { lesson: Lesson; games: Game[]; templates: Template[]; names: Record<string, string>; say: Say; reload: () => void }) {
+  const me = useMe();
   const [share, setShare] = useState<Game | null>(null);
   const del = async (g: Game) => { if (!confirm(`Xóa trò chơi “${g.title}”? Kết quả các trận đã chơi vẫn được giữ.`)) return; const { error } = await sb.from('games').delete().eq('id', g.id); if (error) say(error.message, 'err'); else reload(); };
   return (
@@ -265,9 +273,9 @@ function GamesTab({ lesson, games, templates, say, reload }: { lesson: Lesson; g
             <div className="head"><GameBadge tpl={g.template_key} />
               <div><h3>{g.title}</h3><span className="small muted">{templates.find(t => t.key === g.template_key)?.name || g.template_key}{!g.published && ' · đang ẩn'}</span></div>
               {g.is_favorite && <span className="star">★</span>}</div>
-            <div className="row"><span className="chip">{g.players}</span><span className="chip">{g.duration}</span>{g.practice && <span className="chip ok">Đang mở tự luyện</span>}</div>
-            <div className="row">{g.template_key !== 'html' && <Link className="btn small" href={`/soan/bai/${lesson.id}/tro-choi/${g.id}`}><Icon name="edit" size={16} />Sửa</Link>}<Link className="btn ghost small" href={`/play/${g.id}`}>Chơi thử</Link>
-              {g.template_key !== 'html' && <button className="btn ghost small" onClick={() => setShare(g)}><Icon name="share" size={16} />Chia sẻ</button>}<button className="btn danger small" onClick={() => del(g)}>Xóa</button></div>
+            <div className="row"><OwnerChip owner={g.owner_id} names={names} /><span className="chip">{g.players}</span><span className="chip">{g.duration}</span>{g.practice && <span className="chip ok">Đang mở tự luyện</span>}</div>
+            <div className="row">{me?.canEdit(g.owner_id) && g.template_key !== 'html' && <Link className="btn small" href={`/soan/bai/${lesson.id}/tro-choi/${g.id}`}><Icon name="edit" size={16} />Sửa</Link>}<Link className="btn ghost small" href={`/play/${g.id}`}>Chơi thử</Link>
+              {me?.canEdit(g.owner_id) && g.template_key !== 'html' && <button className="btn ghost small" onClick={() => setShare(g)}><Icon name="share" size={16} />Chia sẻ</button>}{me?.canEdit(g.owner_id) && <button className="btn danger small" onClick={() => del(g)}>Xóa</button>}</div>
           </div>))}</div>}
       <ShareDialog game={share} open={!!share} onClose={() => setShare(null)} onChanged={reload} />
     </div>
@@ -275,9 +283,10 @@ function GamesTab({ lesson, games, templates, say, reload }: { lesson: Lesson; g
 }
 
 // ---------------- Giáo án ----------------
-function PlansTab({ lesson, plans, say, reload }: { lesson: Lesson; plans: LessonPlan[]; say: Say; reload: () => void }) {
+function PlansTab({ lesson, plans, names, say, reload }: { lesson: Lesson; plans: LessonPlan[]; names: Record<string, string>; say: Say; reload: () => void }) {
+  const me = useMe();
   const dup = async (p: LessonPlan) => {
-    const { id: _i, created_at: _c, updated_at: _u, ...rest } = p;
+    const { id: _i, created_at: _c, updated_at: _u, owner_id: _o, ...rest } = p;
     const { error } = await sb.from('lesson_plans').insert({ ...rest, title: p.title + ' (bản sao)' });
     if (error) say('Không nhân bản được: ' + error.message, 'err'); else { say('Đã nhân bản giáo án.', 'ok'); reload(); }
   };
@@ -294,14 +303,14 @@ function PlansTab({ lesson, plans, say, reload }: { lesson: Lesson; plans: Lesso
         <div className="grid wide">{plans.map(p => {
           const sum = p.steps.reduce((s, x) => s + (Number(x.minutes) || 0), 0);
           return <div key={p.id} className="plan-card">
-            <div><h3>{p.title}</h3><span className="small muted">{p.class_name ? `Lớp ${p.class_name} · ` : ''}{sum} / {p.minutes} phút · {p.steps.filter(s => s.game_id).length} trò chơi</span></div>
+            <div><h3>{p.title}</h3><OwnerChip owner={p.owner_id} names={names} /> <span className="small muted">{p.class_name ? `Lớp ${p.class_name} · ` : ''}{sum} / {p.minutes} phút · {p.steps.filter(s => s.game_id).length} trò chơi</span></div>
             <div className="plan-bar" aria-hidden="true">{p.steps.map((s, i) => <i key={i} className={`st-${s.stage}`} style={{ width: `${(Number(s.minutes) || 0) / Math.max(sum, 1) * 100}%`, background: 'var(--sc)' }} />)}</div>
             <div className="row">
               <Link className="btn small" href={`/day/${p.id}`}><Icon name="teach" size={16} />Dạy</Link>
-              <Link className="btn ghost small" href={`/soan/bai/${lesson.id}/giao-an/${p.id}`}><Icon name="edit" size={16} />Sửa</Link>
+              {me?.canEdit(p.owner_id) && <Link className="btn ghost small" href={`/soan/bai/${lesson.id}/giao-an/${p.id}`}><Icon name="edit" size={16} />Sửa</Link>}
               <Link className="btn ghost small" href={`/in/giao-an/${p.id}`}><Icon name="print" size={16} />In</Link>
               <button className="btn ghost small" onClick={() => dup(p)}><Icon name="copy" size={16} />Nhân bản</button>
-              <button className="btn danger small" onClick={() => del(p)}>Xóa</button>
+              {me?.canEdit(p.owner_id) && <button className="btn danger small" onClick={() => del(p)}>Xóa</button>}
             </div>
           </div>;
         })}</div>}

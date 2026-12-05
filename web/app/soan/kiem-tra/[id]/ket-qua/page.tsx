@@ -9,11 +9,13 @@ import { countItems, duration, type Attempt, type Test } from '@/lib/kiemtra';
 import { Loading, Msg } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { KtHead } from '@/components/KtHead';
+import { useMe } from '@/components/Auth';
 
 const secs = (a: Attempt) => ((a.finished_at ? Date.parse(a.finished_at) : Date.parse(a.updated_at)) - Date.parse(a.started_at)) / 1000;
 
 export default function TestResults() {
   const { id } = useParams<{ id: string }>();
+  const me = useMe();
   const { data, error, reload } = useLoad(async () => {
     const [test, atts] = await Promise.all([
       must(sb.from('tests').select('*').eq('id', id).maybeSingle()),
@@ -122,7 +124,7 @@ export default function TestResults() {
                     <td>{a.score === null ? '—' : <span className="kt-scorecell"><b>{a.score}/{a.max_score}</b><i style={{ width: `${Math.round(pct(a) * 100)}%` }} /></span>}</td>
                     <td>{duration(secs(a))}</td>
                     <td>{fmtDate(a.started_at)}</td>
-                    <td><button className="icon-btn" onClick={e => { e.stopPropagation(); del(a); }} aria-label={`Xóa lượt làm của ${a.name}`}><Icon name="trash" size={15} /></button></td>
+                    <td>{me?.canEdit(test.owner_id) && <button className="icon-btn" onClick={e => { e.stopPropagation(); del(a); }} aria-label={`Xóa lượt làm của ${a.name}`}><Icon name="trash" size={15} /></button>}</td>
                   </tr>
                   {isOpen && (
                     <tr className="kt-detail"><td colSpan={8}>

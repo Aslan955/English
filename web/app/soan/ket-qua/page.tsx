@@ -4,14 +4,16 @@ import { sb, must } from '@/lib/supabase';
 import { useLoad } from '@/lib/useLoad';
 import { fmtDate, fold } from '@/lib/util';
 import type { Game, Grade, Lesson, Session } from '@/lib/types';
+import { useMe } from '@/components/Auth';
 import { Loading, Msg } from '@/components/ui';
 
 export default function Results() {
+  const me = useMe();
   const { data, error, reload } = useLoad(async () => {
     const [sessions, lessons, games, grades] = await Promise.all([
       must(sb.from('game_sessions').select('*').order('played_at', { ascending: false }).limit(1000)),
       must(sb.from('lessons').select('id,grade_id,unit,title')),
-      must(sb.from('games').select('id,title')),
+      must(sb.from('games').select('id,title,owner_id')),
       must(sb.from('grades').select('*')),
     ]);
     return { sessions: sessions as Session[], lessons: lessons as Lesson[], games: games as Game[], grades: grades as Grade[] };
@@ -49,7 +51,7 @@ export default function Results() {
             const best = Math.max(...s.teams.map(t => t.score)); const w = s.teams.filter(t => t.score === best);
             return <tr key={s.id}><td>{fmtDate(s.played_at)}</td><td>{s.class_name || '—'}</td><td>{lname(s.lesson_id)}</td><td>{games.find(g => g.id === s.game_id)?.title || '—'}</td>
               <td>{s.teams.map(t => `${t.name} ${t.score}`).join(' – ')}</td><td>{!s.teams.length ? '—' : w.length > 1 ? 'Hòa' : w[0].name}</td><td className="n">{s.tiles_played ?? ''}</td>
-              <td><button className="btn danger small" onClick={() => del(s)}>Xóa</button></td></tr>;
+              <td>{(me?.isAdmin || me?.canEdit(games.find(g => g.id === s.game_id)?.owner_id)) && <button className="btn danger small" onClick={() => del(s)}>Xóa</button>}</td></tr>;
           })}</tbody>
         </table></div>}
     </main>

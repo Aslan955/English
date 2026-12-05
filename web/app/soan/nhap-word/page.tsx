@@ -9,6 +9,7 @@ import { newLessonId } from '@/lib/util';
 import { unitNames } from '@/lib/units';
 import { readDocx, parseLesson, toRows, type DocLesson } from '@/lib/docx';
 import type { Grade, Lesson } from '@/lib/types';
+import { useMe } from '@/components/Auth';
 import { Loading, Msg } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 
@@ -24,10 +25,11 @@ export default function Page() {
 function ImportWord() {
   const router = useRouter();
   const params = useSearchParams();
+  const me = useMe();
   const { data, error } = useLoad(async () => {
     const [grades, lessons] = await Promise.all([
       must(sb.from('grades').select('*').order('sort_order').order('name')),
-      must(sb.from('lessons').select('id,grade_id,unit,title').order('unit')),
+      must(sb.from('lessons').select('id,grade_id,unit,title,owner_id').order('unit')),
     ]);
     return { grades: grades as Grade[], lessons: lessons as Lesson[] };
   }, []);
@@ -61,7 +63,7 @@ function ImportWord() {
       setFname(file.name); setDoc(d);
       // Đoán khối lớp theo tên Unit của sách Global Success
       const g = data.grades.find(g => d.unit && d.title && unitNames(g.curriculum, g.short)?.[d.unit - 1] && same(unitNames(g.curriculum, g.short)![d.unit - 1], d.title)) || data.grades.find(g => g.id === f.grade_id) || data.grades[0];
-      const ex = g && d.unit ? data.lessons.find(l => l.grade_id === g.id && l.unit === d.unit) : undefined;
+      const ex = g && d.unit ? data.lessons.find(l => l.grade_id === g.id && l.unit === d.unit && me?.canEdit(l.owner_id)) : undefined;
       setF(x => ({ ...x, grade_id: g?.id || '', unit: d.unit || 1, title: d.title || x.title, lesson: params.get('bai') || ex?.id || x.lesson }));
       if (!params.get('bai')) setMode('new');
       setTimeout(() => top.current?.scrollIntoView({ behavior: 'smooth' }), 50);
@@ -166,7 +168,7 @@ function ImportWord() {
             {dup && <p className="full small imp-warn" style={{ margin: 0 }}>{grades.find(g => g.id === dup.grade_id)?.name} đã có bài Unit {dup.unit}: {dup.title}. Muốn gộp vào bài đó thì chọn “Thêm vào bài có sẵn”.</p>}
           </div> : <label className="f" style={{ maxWidth: 520 }}>Bài<select className="in" value={f.lesson} onChange={e => setF({ ...f, lesson: e.target.value })}>
             <option value="">— Chọn bài —</option>
-            {grades.map(g => <optgroup key={g.id} label={g.name}>{lessons.filter(l => l.grade_id === g.id).map(l => <option key={l.id} value={l.id}>Unit {l.unit}: {l.title}</option>)}</optgroup>)}
+            {grades.map(g => <optgroup key={g.id} label={g.name}>{lessons.filter(l => l.grade_id === g.id && me?.canEdit(l.owner_id)).map(l => <option key={l.id} value={l.id}>Unit {l.unit}: {l.title}</option>)}</optgroup>)}
           </select><span className="small muted">Từ đã có trong bài sẽ không thêm lại; câu hỏi được nối vào cuối phần bài tập.</span></label>}
         </section>
 

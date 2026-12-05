@@ -64,7 +64,7 @@ export default function PrintPlan() {
           </table>
           <h3 style={{ marginTop: '6mm' }}>{plan.objectives?.length ? 'III.' : 'II.'} Rút kinh nghiệm</h3>
           <div style={{ borderBottom: '1px dotted #555', height: '8mm' }} /><div style={{ borderBottom: '1px dotted #555', height: '8mm' }} /><div style={{ borderBottom: '1px dotted #555', height: '8mm' }} />
-          <p className="foot">Soạn bằng English Game Hub</p>
+          <p className="foot">Soạn bằng English Syllabus</p>
         </article>
       </div>
     </>

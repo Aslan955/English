@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { sb, must } from '@/lib/supabase';
 import { useLoad } from '@/lib/useLoad';
 import type { Grade } from '@/lib/types';
+import { useMe } from '@/components/Auth';
 import { Loading, Msg } from '@/components/ui';
 
 const PALETTE = ['#d4202a', '#d9590b', '#0b7a62', '#2457c5', '#8a2bb5', '#b8860b', '#0e7490', '#be185d'];
@@ -10,6 +11,7 @@ type Draft = Pick<Grade, 'name' | 'short' | 'curriculum' | 'color'>;
 const blank: Draft = { name: '', short: '', curriculum: '', color: PALETTE[0] };
 
 export default function GradesAdmin() {
+  const me = useMe();
   const { data, error, reload } = useLoad(async () => {
     const [grades, lessons] = await Promise.all([
       must(sb.from('grades').select('*').order('sort_order').order('name')),
@@ -22,6 +24,7 @@ export default function GradesAdmin() {
   const [msg, setMsg] = useState<{ t: string; k?: 'ok' | 'err' }>({ t: '' });
   if (error) return <main className="wrap page"><Msg text={error} kind="err" /></main>;
   if (!data) return <main className="wrap page"><Loading /></main>;
+  if (!me?.isAdmin) return <main className="wrap page stack"><h1>Khối lớp</h1><p className="readonly-note">Chỉ admin được thêm, sửa hoặc sắp xếp khối lớp.</p><ul>{data.grades.map(g => <li key={g.id}>{g.name} · {g.curriculum}</li>)}</ul></main>;
   const { grades, lessons } = data;
   const count = (id: string) => lessons.filter(l => l.grade_id === id).length;
   const say = (t: string, k?: 'ok' | 'err') => setMsg({ t, k });

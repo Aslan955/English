@@ -9,6 +9,7 @@ import { KIND_LABEL, type Game, type Grade, type Lesson, type QKind, type Questi
 import { TEMPLATES } from '@/game/registry';
 import { COUNT_OPTIONS, DEFAULT_COUNT } from '@/game/core';
 import { Loading, Msg } from '@/components/ui';
+import { useMe } from '@/components/Auth';
 
 type F = { template_key: string; title: string; rules: string; players: string; duration: string; time: number; mode: 'q' | 'm' | 'f'; count: number; kinds: string[]; is_favorite: boolean; published: boolean };
 
@@ -16,6 +17,7 @@ export default function GameBuilder() {
   const { id, gid } = useParams<{ id: string; gid: string }>();
   const router = useRouter();
   const isNew = gid === 'moi';
+  const me = useMe();
   const { data, error } = useLoad(async () => {
     const [lesson, templates, qs, vs, game, lessons, grades] = await Promise.all([
       must(sb.from('lessons').select('*').eq('id', id).maybeSingle()),
@@ -46,6 +48,7 @@ export default function GameBuilder() {
   const { lesson, templates, qs, vs, game, lessons, grades } = data;
   if (!lesson) return <main className="wrap page"><p className="empty">Không tìm thấy bài học.</p></main>;
   if (!isNew && !game) return <main className="wrap page"><p className="empty">Không tìm thấy trò chơi. <Link href={`/soan/bai/${id}`}>Về bài học</Link></p></main>;
+  if (!isNew && !me?.canEdit(game?.owner_id)) return <main className="wrap page stack"><p className="readonly-note">Đây là trò chơi của giáo viên khác — thầy/cô chỉ dùng được, không sửa được.</p><div className="row"><Link className="btn" href={`/play/${gid}`}>{'Chơi'}</Link><Link className="btn ghost" href={`/soan/bai/${id}`}>Về bài học</Link></div></main>;
 
   const count = contentCount(qs, vs);
   const tpl = templates.find(t => t.key === f.template_key)!;

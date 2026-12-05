@@ -13,6 +13,7 @@ import { Loading, Msg } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { MediaField } from '@/components/Media';
 import { KtHead } from '@/components/KtHead';
+import { useMe } from '@/components/Auth';
 
 const KINDS: TestKind[] = ['choose', 'write', 'order'];
 const KIND_HELP: Record<TestKind, string> = {
@@ -51,6 +52,7 @@ function validate(t: Test) {
 
 export default function TestEditor() {
   const { id } = useParams<{ id: string }>();
+  const me = useMe();
   const { data, error } = useLoad(async () => (await must(sb.from('tests').select('*').eq('id', id).maybeSingle())) as Test | null, [id]);
   const [t, setT] = useState<Test | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -70,6 +72,7 @@ export default function TestEditor() {
   if (data === null || (data && !t)) return <main className="wrap page"><Loading /></main>;
   if (!data || !t) return <main className="wrap page"><Msg text="Không tìm thấy bài kiểm tra." kind="err" /><Link className="btn ghost" href="/soan/kiem-tra">Quay lại</Link></main>;
 
+  const canEdit = !!me?.canEdit(t.owner_id);
   const set = (patch: Partial<Test>) => { setT({ ...t, ...patch }); setDirty(true); setMsg({ text: '' }); };
   const setSec = (si: number, patch: Partial<TestSection>) => set({ sections: t.sections.map((s, j) => (j === si ? { ...s, ...patch } : s)) });
   const { errs, warns } = validate(t);
@@ -117,8 +120,9 @@ export default function TestEditor() {
 
   return (
     <main className="wrap page stack">
-      <KtHead test={t} tab="de" right={saveBtn} />
+      <KtHead test={t} tab="de" right={canEdit ? saveBtn : undefined} />
       <Msg text={msg.text} kind={msg.kind} />
+      {!canEdit && <p className="readonly-note">Đề này của giáo viên khác — thầy/cô xem được, muốn sửa thì bấm Nhân bản ở danh sách bài kiểm tra.</p>}
       {showErr && (errs.length > 0 || warns.length > 0) && (
         <div className="kt-issues">
           {errs.map((e, i) => <p key={'e' + i} className="bad">✗ {e}</p>)}
@@ -135,12 +139,13 @@ export default function TestEditor() {
               <span>{s.name || KIND_LABEL[s.kind]}<small>{KIND_LABEL[s.kind]} · {s.items.length} câu</small></span>
             </button>
           ))}
-          <div className="kt-addsec">
+          {canEdit && <div className="kt-addsec">
             <p className="kt-outline-h">Thêm phần</p>
             {KINDS.map(k => <button key={k} className="btn ghost small" onClick={() => addSection(k)}><Icon name="plus" size={14} />{KIND_LABEL[k]}</button>)}
-          </div>
+          </div>}
         </aside>
 
+        <fieldset className="ro" disabled={!canEdit}>
         <section className="kt-panel">
           {sel === 'info' ? (
             <div className="stack">
@@ -210,6 +215,7 @@ export default function TestEditor() {
             );
           })()}
         </section>
+        </fieldset>
       </div>
       {dirty && <div className="kt-savebar"><span>Có thay đổi chưa lưu</span>{saveBtn}</div>}
     </main>

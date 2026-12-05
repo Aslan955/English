@@ -15,6 +15,9 @@ export async function POST(req: Request) {
   if (!token || !url || !anon) return Response.json({ error: 'Cần đăng nhập giáo viên.' }, { status: 401 });
   const { data: who, error: authErr } = await createClient(url, anon).auth.getUser(token);
   if (authErr || !who?.user) return Response.json({ error: 'Phiên đăng nhập đã hết, hãy đăng nhập lại.' }, { status: 401 });
+  // chỉ tài khoản giáo viên đã được duyệt mới dùng AI (bỏ qua nếu CSDL chưa có phân quyền)
+  const active = await createClient(url, anon, { global: { headers: { Authorization: `Bearer ${token}` } } }).rpc('is_active');
+  if (!active.error && active.data === false) return Response.json({ error: 'Tài khoản chưa được admin duyệt.' }, { status: 403 });
 
   let body: { questions?: In[] };
   try { body = await req.json(); } catch { return Response.json({ error: 'Dữ liệu gửi lên không hợp lệ.' }, { status: 400 }); }

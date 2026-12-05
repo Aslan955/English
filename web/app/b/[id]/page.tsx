@@ -7,7 +7,7 @@ import { useLoad } from '@/lib/useLoad';
 import { fmtDate } from '@/lib/util';
 import type { Game, Grade, Lesson, LessonPlan, Question, Session, Template, Vocab } from '@/lib/types';
 import { Loading, Msg, NotConfigured, RulesDialog } from '@/components/ui';
-import { useSession } from '@/components/Auth';
+import { makeMe, useProfile, useSession } from '@/components/Auth';
 import { GameBadge, Icon } from '@/components/Icon';
 import { ShareDialog } from '@/components/Share';
 import { Practice, UnitBanner, VocabTable, type EditCtx } from '@/components/Worksheet';
@@ -15,6 +15,8 @@ import { Practice, UnitBanner, VocabTable, type EditCtx } from '@/components/Wor
 export default function LessonPage() {
   const { id } = useParams<{ id: string }>();
   const session = useSession();
+  const { profile, reload: reloadMe } = useProfile(session);
+  const me = profile && profile.status === 'active' ? makeMe(profile, reloadMe) : null;
   const { data, error, reload } = useLoad(async () => {
     const lesson = await must(sb.from('lessons').select('*').eq('id', id).maybeSingle()) as Lesson | null;
     if (!lesson) return { missing: true as const };
@@ -34,7 +36,7 @@ export default function LessonPage() {
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useState<{ t: string; k: 'ok' | 'err' } | null>(null);
   useEffect(() => { if (!toast) return; const h = setTimeout(() => setToast(null), 3500); return () => clearTimeout(h); }, [toast]);
-  useEffect(() => { if (!session) setEditing(false); }, [session]);
+  useEffect(() => { if (!me) setEditing(false); }, [me]);
 
   if (!configured) return <main className="wrap page"><NotConfigured /></main>;
   if (error) return <main className="wrap page"><Msg text={error} kind="err" /></main>;
@@ -46,8 +48,9 @@ export default function LessonPage() {
   const drafts = qs.length - ready.length;
   const tpl = (k: string) => templates.find(t => t.key === k);
   const toggleFav = async (g: Game) => { await sb.from('games').update({ is_favorite: !g.is_favorite }).eq('id', g.id); reload(); };
-  const shown = games.filter(g => g.published || session);
-  const edit: EditCtx | undefined = session && editing ? { lessonId: lesson.id, onSaved: (t, k = 'ok') => { setToast({ t, k }); reload(); } } : undefined;
+  const shown = games.filter(g => g.published || me);
+  const canEditLesson = !!me && me.canEdit(lesson.owner_id);
+  const edit: EditCtx | undefined = canEditLesson && editing ? { lessonId: lesson.id, onSaved: (t, k = 'ok') => { setToast({ t, k }); reload(); } } : undefined;
 
   return (
     <main className="wrap page stack" style={{ ['--gc' as string]: grade?.color, gap: 28 }}>
@@ -63,12 +66,12 @@ export default function LessonPage() {
             <span><Icon name="play" size={18} />{shown.length} trò chơi</span>
             {lesson.topic_tags?.length ? <span>Chủ đề: {lesson.topic_tags.join(', ')}</span> : null}
           </div>
-          {session && <div className="actions">
+          {me && <div className="actions">
             {plans[0] && <Link className="btn" href={`/day/${plans[0].id}`}><Icon name="teach" size={18} />Dạy theo giáo án</Link>}
             <Link className="btn ghost" href={`/soan/bai/${lesson.id}?tab=plans`}><Icon name="plan" size={18} />Giáo án</Link>
             <Link className="btn ghost" href={`/in/phieu/${lesson.id}`}><Icon name="print" size={18} />In phiếu trắc nghiệm</Link>
             <Link className="btn ghost" href={`/in/the/${lesson.id}`}><Icon name="flashcard" size={18} />In thẻ từ</Link>
-            <Link className="btn ghost" href={`/soan/bai/${lesson.id}`}><Icon name="edit" size={18} />Soạn bài này</Link>
+            <Link className="btn ghost" href={`/soan/bai/${lesson.id}`}><Icon name="edit" size={18} />{canEditLesson ? 'Soạn bài này' : 'Xem trong khu soạn'}</Link>
           </div>}
         </header>
       </div>
@@ -76,8 +79,8 @@ export default function LessonPage() {
         {vocab.length > 0 && <a href="#tu-vung"><Icon name="book" size={16} />Từ vựng</a>}
         {nq > 0 && <a href="#bai-tap"><Icon name="quiz" size={16} />Bài tập</a>}
         <a href="#tro-choi"><Icon name="play" size={16} />Trò chơi</a>
-        {session && plans.length > 0 && <a href="#giao-an"><Icon name="plan" size={16} />Giáo án</a>}
-        {session && <button className={'ws-edit' + (editing ? ' on' : '')} onClick={() => setEditing(e => !e)} aria-pressed={editing}>
+        {me && plans.length > 0 && <a href="#giao-an"><Icon name="plan" size={16} />Giáo án</a>}
+        {canEditLesson && <button className={'ws-edit' + (editing ? ' on' : '')} onClick={() => setEditing(e => !e)} aria-pressed={editing}>
           <Icon name={editing ? 'check' : 'edit'} size={16} />{editing ? 'Xong' : 'Chỉnh sửa'}</button>}
       </nav>
       {edit && <p className="ed-hint" role="status"><Icon name="edit" size={18} />Đang chỉnh sửa: bấm vào một từ hoặc một câu hỏi để sửa ngay; dùng nút “Thêm” ở cuối mỗi phần để thêm mới. Bấm “Xong” khi sửa xong.</p>}
@@ -95,28 +98,28 @@ export default function LessonPage() {
 
       <section id="tro-choi" className="ws-sec">
         <div className="sec-title"><h2>Trò chơi</h2></div>
-        {!shown.length ? <p className="empty">Bài này chưa có trò chơi.{session && <> <Link href={`/soan/bai/${lesson.id}/tro-choi/moi`}>Tạo trò chơi đầu tiên</Link></>}</p> :
+        {!shown.length ? <p className="empty">Bài này chưa có trò chơi.{me && <> <Link href={`/soan/bai/${lesson.id}/tro-choi/moi`}>Tạo trò chơi đầu tiên</Link></>}</p> :
           <div className="grid wide">
             {shown.map(g => (
               <div key={g.id} className="game-card">
                 <div className="head">
                   <GameBadge tpl={g.template_key} />
                   <div><h3>{g.title}</h3><span className="small muted">{tpl(g.template_key)?.name || g.template_key}{!g.published && ' · đang ẩn'}</span></div>
-                  {session ? <button className="star" onClick={() => toggleFav(g)} aria-pressed={g.is_favorite} aria-label="Đánh dấu yêu thích">{g.is_favorite ? '★' : '☆'}</button>
+                  {me && me.canEdit(g.owner_id) ? <button className="star" onClick={() => toggleFav(g)} aria-pressed={g.is_favorite} aria-label="Đánh dấu yêu thích">{g.is_favorite ? '★' : '☆'}</button>
                     : g.is_favorite && <span className="star">★</span>}
                 </div>
                 <div className="row"><span className="chip">{g.players}</span><span className="chip">{g.duration}</span>{g.practice && <span className="chip ok">Có link tự luyện</span>}</div>
                 <div className="row">
                   <Link className="btn" href={`/play/${g.id}`}><Icon name="play" size={16} />Chơi</Link>
                   <button className="btn ghost" onClick={() => setRules(g)}>Luật chơi</button>
-                  {g.practice && !session && <Link className="btn ghost" href={`/luyen/${g.id}`}><Icon name="phone" size={16} />Tự luyện</Link>}
-                  {session && g.template_key !== 'html' && <button className="icon-btn" style={{ minHeight: 44, minWidth: 44 }} onClick={() => setShare(g)} aria-label={`Chia sẻ ${g.title}`} title="Chia sẻ để tự luyện"><Icon name="share" size={18} /></button>}
+                  {g.practice && !me && <Link className="btn ghost" href={`/luyen/${g.id}`}><Icon name="phone" size={16} />Tự luyện</Link>}
+                  {me && me.canEdit(g.owner_id) && g.template_key !== 'html' && <button className="icon-btn" style={{ minHeight: 44, minWidth: 44 }} onClick={() => setShare(g)} aria-label={`Chia sẻ ${g.title}`} title="Chia sẻ để tự luyện"><Icon name="share" size={18} /></button>}
                 </div>
               </div>))}
           </div>}
       </section>
 
-      {session && plans.length > 0 && <section id="giao-an" className="ws-sec">
+      {me && plans.length > 0 && <section id="giao-an" className="ws-sec">
         <div className="sec-title"><h2>Giáo án</h2></div>
         <div className="grid wide">
           {plans.map(p => <div key={p.id} className="plan-card">

@@ -8,24 +8,27 @@ import { fmtDate } from '@/lib/util';
 import { blankSection, countItems, newTestId, type Test } from '@/lib/kiemtra';
 import { Loading, Msg } from '@/components/ui';
 import { Icon } from '@/components/Icon';
+import { OwnerChip, loadNames, useMe } from '@/components/Auth';
 
 type Stat = { test_id: string; finished_at: string | null };
 
 export default function TestAdmin() {
   const router = useRouter();
+  const me = useMe();
   const { data, error, reload } = useLoad(async () => {
-    const [tests, atts] = await Promise.all([
+    const [tests, atts, names] = await Promise.all([
       must(sb.from('tests').select('*').order('created_at', { ascending: false })),
       must(sb.from('test_attempts').select('test_id,finished_at').limit(5000)),
+      loadNames(),
     ]);
-    return { tests: tests as Test[], atts: atts as Stat[] };
+    return { tests: tests as Test[], atts: atts as Stat[], names };
   }, []);
   const [msg, setMsg] = useState<{ text: string; kind?: 'ok' | 'err' }>({ text: '' });
   const [busy, setBusy] = useState(false);
 
   if (error) return <main className="wrap page"><Msg text={/tests|relation|schema cache/i.test(error) ? 'Chưa có bảng bài kiểm tra trên Supabase. Thầy/cô chạy file supabase/011_kiem_tra.sql trong SQL Editor một lần rồi tải lại trang.' : error} kind="err" /></main>;
   if (!data) return <main className="wrap page"><Loading /></main>;
-  const { tests, atts } = data;
+  const { tests, atts, names } = data;
   const count = (id: string) => ({ done: atts.filter(a => a.test_id === id && a.finished_at).length, doing: atts.filter(a => a.test_id === id && !a.finished_at).length });
 
   const create = async () => {
@@ -73,7 +76,7 @@ export default function TestAdmin() {
                 {t.cover_url ? <img className="kt-thumb" src={t.cover_url} alt="" /> : <span className="gbadge t-quiz"><Icon name="check" size={22} /></span>}
                 <div style={{ minWidth: 0 }}>
                   <h3><Link href={`/soan/kiem-tra/${t.id}`}>{t.title}</Link></h3>
-                  <p className="muted">{[t.subtitle, `${t.sections.length} phần · ${countItems(t)} câu`, t.updated_at || t.created_at ? 'sửa ' + fmtDate(t.updated_at || t.created_at) : ''].filter(Boolean).join(' · ')}</p>
+                  <p className="muted"><OwnerChip owner={t.owner_id} names={names} /> {[t.subtitle, `${t.sections.length} phần · ${countItems(t)} câu`, t.updated_at || t.created_at ? 'sửa ' + fmtDate(t.updated_at || t.created_at) : ''].filter(Boolean).join(' · ')}</p>
                 </div>
               </div>
               <div className="kt-admin-stats">
@@ -81,14 +84,14 @@ export default function TestAdmin() {
                 <span><b>{c.doing}</b> đang làm</span>
               </div>
               <label className="kt-switch" title="Cho học sinh vào làm">
-                <input type="checkbox" checked={t.is_open} onChange={() => toggle(t)} />
+                <input type="checkbox" checked={t.is_open} disabled={!me?.canEdit(t.owner_id)} onChange={() => toggle(t)} />
                 <span>{t.is_open ? 'Đang mở' : 'Đã đóng'}</span>
               </label>
               <div className="kt-admin-acts">
-                <Link className="btn small" href={`/soan/kiem-tra/${t.id}`}><Icon name="edit" size={15} />Soạn đề</Link>
+                <Link className="btn small" href={`/soan/kiem-tra/${t.id}`}><Icon name={me?.canEdit(t.owner_id) ? 'edit' : 'eye'} size={15} />{me?.canEdit(t.owner_id) ? 'Soạn đề' : 'Xem đề'}</Link>
                 <Link className="btn ghost small" href={`/soan/kiem-tra/${t.id}/ket-qua`}><Icon name="quiz" size={15} />Kết quả</Link>
                 <button className="icon-btn" onClick={() => copy(t)} title="Nhân bản" aria-label={`Nhân bản ${t.title}`}><Icon name="copy" size={16} /></button>
-                <button className="icon-btn" onClick={() => del(t)} title="Xóa" aria-label={`Xóa ${t.title}`}><Icon name="trash" size={16} /></button>
+                {me?.canEdit(t.owner_id) && <button className="icon-btn" onClick={() => del(t)} title="Xóa" aria-label={`Xóa ${t.title}`}><Icon name="trash" size={16} /></button>}
               </div>
             </article>
           );

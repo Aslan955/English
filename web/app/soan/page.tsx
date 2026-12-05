@@ -9,19 +9,22 @@ import { unitNames } from '@/lib/units';
 import type { Game, Grade, Lesson, Template } from '@/lib/types';
 import { Loading, Msg } from '@/components/ui';
 import { Icon } from '@/components/Icon';
+import { OwnerChip, loadNames, useMe } from '@/components/Auth';
 
 export default function Dashboard() {
   const router = useRouter();
+  const me = useMe();
   const { data, error } = useLoad(async () => {
-    const [grades, lessons, games, templates, qs, vs] = await Promise.all([
+    const [grades, lessons, games, templates, qs, vs, names] = await Promise.all([
       must(sb.from('grades').select('*').order('sort_order').order('name')),
-      must(sb.from('lessons').select('id,grade_id,unit,title,published').order('unit')),
+      must(sb.from('lessons').select('id,grade_id,unit,title,published,owner_id').order('unit')),
       must(sb.from('games').select('id,lesson_id,template_key,title,item_filter')),
       must(sb.from('game_templates').select('*')),
       must(sb.from('questions').select('lesson_id,kind')),
       must(sb.from('vocab_items').select('lesson_id')),
+      loadNames(),
     ]);
-    return { grades: grades as Grade[], lessons: lessons as Lesson[], games: games as Game[], templates: templates as Template[], qs: qs as { lesson_id: string; kind: string }[], vs: vs as { lesson_id: string }[] };
+    return { grades: grades as Grade[], lessons: lessons as Lesson[], games: games as Game[], templates: templates as Template[], qs: qs as { lesson_id: string; kind: string }[], vs: vs as { lesson_id: string }[], names };
   }, []);
   const [adding, setAdding] = useState<string | null>(null);
   const [unit, setUnit] = useState(1);
@@ -30,17 +33,18 @@ export default function Dashboard() {
 
   if (error) return <main className="wrap page"><Msg text={error} kind="err" /></main>;
   if (!data) return <main className="wrap page"><Loading /></main>;
-  const { grades, lessons, games, templates, qs, vs } = data;
+  const { grades, lessons, games, templates, qs, vs, names } = data;
+  const mine = (o?: string | null) => !!me?.canEdit(o);
   const nq = (lid: string) => qs.filter(q => q.lesson_id === lid).length;
   const nv = (lid: string) => vs.filter(v => v.lesson_id === lid).length;
   const ng = (lid: string) => games.filter(g => g.lesson_id === lid).length;
   // Việc dở dang
   const todo: { href: string; text: string }[] = [];
-  lessons.forEach(l => {
+  lessons.filter(l => mine(l.owner_id)).forEach(l => {
     if (!nq(l.id) && !nv(l.id)) todo.push({ href: `/soan/bai/${l.id}`, text: `Unit ${l.unit}: ${l.title} — chưa có nội dung` });
     else if (!ng(l.id)) todo.push({ href: `/soan/bai/${l.id}/tro-choi/moi`, text: `Unit ${l.unit}: ${l.title} — có nội dung nhưng chưa có trò chơi` });
   });
-  games.forEach(g => {
+  games.filter(g => mine(g.owner_id)).forEach(g => {
     const t = templates.find(x => x.key === g.template_key); if (!t) return;
     const have = t.content_source === 'vocab' ? nv(g.lesson_id) : qs.filter(q => q.lesson_id === g.lesson_id && t.content_kinds.includes(q.kind) && (!g.item_filter?.kinds?.length || g.item_filter.kinds.includes(q.kind))).length;
     if (have < t.min_items) todo.push({ href: `/soan/bai/${g.lesson_id}/tro-choi/${g.id}`, text: `${g.title}: mới có ${have}/${t.min_items} mục nội dung` });
@@ -62,7 +66,7 @@ export default function Dashboard() {
     <main className="wrap page stack" style={{ gap: 26 }}>
       <div className="row between">
         <div><h1>Soạn bài</h1><span className="muted">{grades.length} khối · {lessons.length} bài · {games.length} trò chơi · {vs.length} từ vựng · {qs.length} câu hỏi</span></div>
-        <div className="row"><Link className="btn" href="/soan/nhap-word"><Icon name="plan" size={18} />Nhập giáo án từ Word</Link><Link className="btn ghost" href="/soan/khoi">Quản lý khối lớp</Link></div>
+        <div className="row"><Link className="btn" href="/soan/nhap-word"><Icon name="plan" size={18} />Nhập giáo án từ Word</Link>{me?.isAdmin && <Link className="btn ghost" href="/soan/khoi">Quản lý khối lớp</Link>}</div>
       </div>
       <Msg text={msg.t} kind={msg.k} />
       {todo.length > 0 && <section className="card">
@@ -85,12 +89,12 @@ export default function Dashboard() {
             </form>}
             {!ls.length ? <p className="muted">Chưa có bài nào trong khối này.</p> :
               <div className="scroll"><table className="t">
-                <thead><tr><th>Unit</th><th>Tên bài</th><th className="n">Từ vựng</th><th className="n">Câu hỏi</th><th className="n">Trò chơi</th><th>Hiển thị</th><th /></tr></thead>
+                <thead><tr><th>Unit</th><th>Tên bài</th><th>Người tạo</th><th className="n">Từ vựng</th><th className="n">Câu hỏi</th><th className="n">Trò chơi</th><th>Hiển thị</th><th /></tr></thead>
                 <tbody>{ls.map(l => <tr key={l.id}>
-                  <td>{l.unit}</td><td><Link href={`/soan/bai/${l.id}`}><b>{l.title}</b></Link></td>
+                  <td>{l.unit}</td><td><Link href={`/soan/bai/${l.id}`}><b>{l.title}</b></Link></td><td><OwnerChip owner={l.owner_id} names={names} /></td>
                   <td className="n">{nv(l.id)}</td><td className="n">{nq(l.id)}</td><td className="n">{ng(l.id)}</td>
                   <td>{l.published ? <span className="chip">Hiện</span> : <span className="chip muted">Ẩn</span>}</td>
-                  <td className="row" style={{ flexWrap: 'nowrap' }}><Link className="btn ghost small" href={`/soan/bai/${l.id}`}>Soạn</Link><Link className="btn ghost small" href={`/b/${l.id}`}>Xem</Link></td>
+                  <td className="row" style={{ flexWrap: 'nowrap' }}><Link className="btn ghost small" href={`/soan/bai/${l.id}`}>{mine(l.owner_id) ? 'Soạn' : 'Xem'}</Link><Link className="btn ghost small" href={`/b/${l.id}`}>Xem</Link></td>
                 </tr>)}</tbody>
               </table></div>}
           </section>);

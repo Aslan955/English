@@ -12,7 +12,7 @@ export type TestItem = {
 export type TestSection = { kind: TestKind; name: string; title: string; guide: string; example: string; items: TestItem[] };
 export type Test = {
   id: string; title: string; subtitle: string; intro: string; cover_url: string | null;
-  sections: TestSection[]; is_open: boolean; show_board: boolean; created_at: string; updated_at: string;
+  sections: TestSection[]; is_open: boolean; show_board: boolean; created_at: string; updated_at: string; owner_id?: string | null;
 };
 /** Một dòng trong bảng trả lời được lưu cùng lượt làm (chụp lại đề lúc làm, để sửa đề sau không lệch kết quả) */
 export type AnswerRow = { k: string; cue: string; expect: string; value: string; first: boolean | null; ok: boolean; miss?: string };

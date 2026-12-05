@@ -106,7 +106,7 @@ export default function PrintWorksheet() {
                 <div className={optClass(x.options)}>{x.options.map((o, j) => <span key={j}><b>{LETTERS[j]}.</b> {o}</span>)}</div>
               </li>)}
             </ol>
-            <p className="foot">English Game Hub · {grade?.name} Unit {lesson.unit}{two ? ` · Đề ${set.code}` : ''}</p>
+            <p className="foot">English Syllabus · {grade?.name} Unit {lesson.unit}{two ? ` · Đề ${set.code}` : ''}</p>
           </article>))}
         {keys && sets[0]?.list.length > 0 && (
           <article className="paper">

@@ -1,6 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { Icon } from './Icon';
+import { LogoMark } from './Logo';
+import { NavAccount } from './NavAccount';
 
 const LINKS = [
   { href: '/', label: 'Trang chủ' },
@@ -17,10 +20,12 @@ export default function Nav() {
   return (
     <header className="nav">
       <div className="wrap">
-        <Link href="/" className="brand"><i aria-hidden="true" />English <b>Game Hub</b></Link>
+        <button className="nav-menu" onClick={() => window.dispatchEvent(new Event('side:toggle'))} aria-label="Mở menu"><Icon name="menu" size={22} /></button>
+        <Link href="/" className="brand"><LogoMark size={36} className="brand-mark" />English <b>Syllabus</b></Link>
         <nav aria-label="Điều hướng chính">
           {LINKS.map(l => <Link key={l.href} href={l.href} aria-current={active(l.href) ? 'page' : undefined}>{l.label}</Link>)}
         </nav>
+        <NavAccount />
       </div>
     </header>
   );

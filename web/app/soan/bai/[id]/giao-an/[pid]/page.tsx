@@ -6,6 +6,7 @@ import { sb, must } from '@/lib/supabase';
 import { useLoad } from '@/lib/useLoad';
 import { STAGES, stageOf, type Game, type Grade, type Lesson, type LessonPlan, type PlanStep, type Template } from '@/lib/types';
 import { Loading, Msg } from '@/components/ui';
+import { useMe } from '@/components/Auth';
 import { GameBadge, Icon } from '@/components/Icon';
 
 type F = { title: string; class_name: string; minutes: number; objectives: string; steps: PlanStep[]; published: boolean };
@@ -17,6 +18,7 @@ export default function PlanEditor() {
   const { id, pid } = useParams<{ id: string; pid: string }>();
   const router = useRouter();
   const isNew = pid === 'moi';
+  const me = useMe();
   const { data, error } = useLoad(async () => {
     const [lesson, games, templates, plan] = await Promise.all([
       must(sb.from('lessons').select('*').eq('id', id).maybeSingle()),
@@ -47,6 +49,7 @@ export default function PlanEditor() {
   if (!data || !f) return <main className="wrap page"><Loading /></main>;
   if (!data.lesson) return <main className="wrap page"><p className="empty">Không tìm thấy bài này.</p></main>;
   if (!isNew && !data.plan) return <main className="wrap page"><p className="empty">Không tìm thấy giáo án này. <Link href={`/soan/bai/${id}?tab=plans`}>Về danh sách giáo án</Link></p></main>;
+  if (!isNew && !me?.canEdit(data.plan?.owner_id)) return <main className="wrap page stack"><p className="readonly-note">Đây là giáo án của giáo viên khác — thầy/cô chỉ dùng được, không sửa được.</p><div className="row"><Link className="btn" href={`/day/${pid}`}>{'Dạy'}</Link><Link className="btn ghost" href={`/soan/bai/${id}`}>Về bài học</Link></div></main>;
   const { lesson, grade, games, templates } = data;
 
   const set = (p: Partial<F>) => { setF({ ...f, ...p }); setDirty(true); };
